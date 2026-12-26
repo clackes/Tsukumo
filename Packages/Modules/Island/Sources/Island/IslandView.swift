@@ -3,6 +3,8 @@
 
 import AppKit
 import DesignSystem
+import MediaKit
+import ModuleKit
 import Observation
 import SwiftUI
 
@@ -21,7 +23,10 @@ public final class IslandModel {
   /// A dragged file is over the island or in the hot zone.
   var isDragging = false
   var dragOverAirDrop = false
+  var airDropStatus = AirDropStatus.idle
   var nextEvent: UpcomingEvent?
+  var upcomingEvents: [UpcomingEvent] = []  // Up Next widget: the coming events and today's count
+  var eventsToday = 0
   /// Track among Music's favorites; `nil` if unknown (other apps, no permission).
   var isFavorite: Bool?
   /// Artwork of the current track, when the backend provides it.
@@ -37,6 +42,10 @@ public final class IslandModel {
   var calendarAccess: CalendarAccess = .notDetermined
 
   public internal(set) var activation: IslandActivation = .hover
+  /// "Don't open while typing": the hover waits until the keys have been still a moment.
+  public internal(set) var waitsForTyping = true
+  /// A trackpad tap when the island opens on hover (off by default, as before).
+  public internal(set) var opensWithHaptic = false
   public internal(set) var lyricsEnabled = false
   /// Line of text to show now, if the track has synchronized lyrics.
   var lyricLine: String?
@@ -47,12 +56,54 @@ public final class IslandModel {
   var showsLyrics: Bool { lyricsEnabled && lyricLine != nil && media?.isPlaying == true }
   public internal(set) var showCharging = true
   public internal(set) var showTrackChanges = true
+  /// The track change as a card under the notch (cover, title, artist) instead of beside it.
+  public internal(set) var trackChangePeeks = false
+  /// Seconds paused music stays in the closed notch (NotchNook's idle timeout), and
+  /// whether it is staying now.
+  public internal(set) var idleTimeout = 10.0
+  var musicLingers = false
+  /// The music leaves the closed notch while the app playing it is in front
+  /// (NotchNook's option, off by default); `frontAppID` is that app's bundle id.
+  public internal(set) var hidesMusicInFront = false
+  /// Out of sight while a full-screen app is in front (NotchNook's option, off).
+  public internal(set) var hidesInFullScreen = false
+  var frontAppID: String?
+  /// Seconds before the island opens on hover, and before it closes once the pointer
+  /// has left (`IslandHoverDelays`).
+  public internal(set) var openDelay = 0.0
+  public internal(set) var closeDelay = 0.0
+  /// A horizontal swipe on the closed island changes track (NotchNook's default: on),
+  /// the other way round when inverted.
+  public internal(set) var swipeChangesTrack = true
+  public internal(set) var invertsTrackSwipe = false
   public internal(set) var shelfEnabled = true
   public internal(set) var calendarEnabled = false
+  /// Minutes before an event the island announces it, and only meetings with a link
+  /// (NotchNook's countdown and its "only meetings" switch).
+  public internal(set) var eventLeadMinutes = 5
+  public internal(set) var eventsNeedLink = false
+  /// Points added to the open island and the closed notch (`IslandSizeOffsets`).
+  var sizeOffsets = IslandSizeOffsets.zero
   public internal(set) var artworkEnabled = false
   public internal(set) var haloEnabled = false
+  /// What the island is made of outside the notch's line (IslandLookSection.swift).
+  var look = IslandLook.notch
+  /// NotchNook's animation speed (IslandAnimationSpeed.swift).
+  var animationSpeed = IslandAnimationSpeed.standard
   /// Wave, colored bars or still symbol next to the artwork while playing.
   public internal(set) var playbackIndicator: IslandPlaybackIndicator = .waveform
+  /// The copy of the picture shown with `.picture` (IslandPicture.swift).
+  public internal(set) var playbackPicture: String?
+  /// The Shelf's files in the closed notch while nothing else is there (IslandShelfActivity.swift).
+  public internal(set) var shelfActivityEnabled = false
+  /// Browser downloads beside the closed notch (IslandDownloads.swift), and those under way.
+  public internal(set) var downloadActivityEnabled = false
+  /// Ring, file icon or bar (IslandDownloadStyle.swift).
+  var downloadStyle = IslandDownloadStyle.ring
+  /// NotchNook's Pocket (IslandPocket.swift): on, and how wide a shake opens it (0...2).
+  public internal(set) var pocketEnabled = false
+  var pocketSensitivity = 1.0
+  var download: DownloadSummary?
   public internal(set) var lockEnabled = true
   public internal(set) var lockScreenEnabled = false
   /// Music and lyrics on the lock screen (private SkyLight: opt-in).
@@ -63,9 +114,10 @@ public final class IslandModel {
   public internal(set) var lockBackdropEnabled = false
   /// Independent of the lyrics in the island: the lock screen player is enough.
   var showsLockLyrics: Bool { lockMediaEnabled && lockLyricsEnabled }
-  /// The lyrics are needed by the island, the lock screen or both: only
-  /// then can a request to LRCLIB start (DESIGN.md §3.6).
+  /// Lyrics needed by the island, the lock screen or both: only then may LRCLIB be asked (§3.6).
   var needsLyrics: Bool { lyricsEnabled || showsLockLyrics }
+  /// The HUD under the notch or in its line (`IslandHUDStyle`).
+  public internal(set) var hudStyle = IslandHUDStyle.row
   public internal(set) var hudEnabled = false
   /// Permissions the HUD needs, reread when the Settings page is visible.
   public internal(set) var hudAccessibility = false
@@ -75,15 +127,36 @@ public final class IslandModel {
 
   var showsShelf: Bool { shelfEnabled && (isDragging || !shelf.isEmpty) }
 
+  /// Widgets of the open island, after the player page (DESIGN.md §2.1.2).
+  @ObservationIgnored var catalog: WidgetCatalog?
+  /// The widgets' look, shared with the dock and the edge islands.
+  @ObservationIgnored var widgetLook: SharedWidgetLook?
+  var board: WidgetBoardModel?
+  var showsWidgets = false
+  /// The open island's content is there, unseen, under a pointer that may click.
+  var isPrepared = false
+
+  /// Home (player) is page 0, the board's pages follow. `false` at the ends.
+  func turnPage(_ delta: Int) -> Bool {
+    guard let board else { return false }
+    let current = showsWidgets ? board.currentPage + 1 : 0
+    let target = min(max(current + delta, 0), board.grid.pages.count)
+    guard target != current else { return false }
+    showsWidgets = target > 0
+    if target > 0 { board.page = target - 1 }
+    return true
+  }
+
   /// Height of the optional parts of the open island: player, next event and files.
   var extraHeight: CGFloat {
-    (media == nil ? 0 : IslandGeometry.playerExtraHeight)
+    if showsWidgets { return IslandWidgetsPage.extraHeight }
+    return (media == nil ? 0 : IslandGeometry.playerExtraHeight)
       + (nextEvent == nil ? 0 : IslandGeometry.eventRowHeight) + (showsShelf ? IslandGeometry.shelfHeight : 0)
   }
 
   func size(for presentation: IslandPresentation) -> CGSize {
     IslandGeometry.frame(
-      for: presentation, notch: notch.rect, screenFrame: screenFrame, extraHeight: extraHeight
+      for: presentation, notch: notch.rect, screenFrame: screenFrame, extraHeight: extraHeight, offsets: sizeOffsets
     ).size
   }
 }
@@ -103,6 +176,10 @@ struct IslandActions {
   var seek: @MainActor (TimeInterval) -> Void = { _ in }
   /// Player heart: adds or removes the track from Music's favorites.
   var toggleFavorite: @MainActor () -> Void = {}
+  /// A button on an alert's card: the alert's id and the button's.
+  var respond: @MainActor (UUID, String) -> Void = { _, _ in }
+  /// A page chosen in the open island's capsule: 0 is the player.
+  var showPage: @MainActor (Int) -> Void = { _ in }
 }
 
 /// Panel content: always fills the frame, which matches the shape.
@@ -115,26 +192,27 @@ struct IslandView: View {
       // Same rounding in every state and at every morph frame.
       let shape = IslandShape(
         shoulder: IslandGeometry.shoulderRadius,
-        bottomRadius: IslandGeometry.cornerRadius(height: proxy.size.height)
+        bottomRadius: IslandGeometry.cornerRadius(
+          height: proxy.size.height, notchHeight: model.notch.rect.height, corners: model.look.corners)
       )
       ZStack(alignment: .top) {
-        shape.fill(.black)
+        IslandBody(
+          shape: shape, height: proxy.size.height, notch: model.notch, presentation: model.presentation,
+          look: model.look)
         content
+        expandedContent
       }
       .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
       .clipShape(shape)
       .contentShape(Rectangle())
       .onTapGesture { actions.tap() }
     }
-    .animation(Self.contentAnimation, value: model.presentation)
-    .animation(Self.contentAnimation, value: model.extraHeight)
+    .animation(model.animationSpeed.contentAnimation, value: model.presentation)
+    .animation(model.animationSpeed.contentAnimation, value: model.extraHeight)
     .animation(.easeOut(duration: 0.25), value: model.lyricLine)
     .animation(.easeOut(duration: 0.18), value: model.activity)
     .environment(\.colorScheme, .dark)
   }
-
-  /// Same response as the frame's spring: content and shape arrive together.
-  private static let contentAnimation = Animation.spring(response: 0.4, dampingFraction: 0.82)
 
   /// Usable content width: the frame minus the two top fillets.
   private func bodyWidth(for presentation: IslandPresentation) -> CGFloat {
@@ -143,13 +221,14 @@ struct IslandView: View {
 
   @ViewBuilder private var content: some View {
     switch model.presentation {
-    case .collapsed:
+    case .collapsed, .peek, .expanded:
       EmptyView()
     case .compact:
       if let activity = model.activity {
         IslandCompactView(
           activity: activity, notchWidth: model.notch.rect.width, artwork: model.artwork,
-          indicator: model.playbackIndicator
+          indicator: model.playbackIndicator, isPlaying: model.media?.isPlaying ?? true,
+          picture: model.playbackPicture, downloadStyle: model.downloadStyle
         )
         .frame(width: bodyWidth(for: .compact), height: model.notch.rect.height)
         .fixedSize()
@@ -182,6 +261,18 @@ struct IslandView: View {
       .frame(width: bodyWidth(for: .lyrics))
       .fixedSize()
       .transition(.opacity)
+    case .alertCard:
+      if case .alert(let alert) = model.activity {
+        IslandAlertCard(alert: alert, notchHeight: model.notch.rect.height) { actions.respond(alert.id, $0) }
+          .frame(width: bodyWidth(for: .alertCard))
+          .fixedSize()
+          .transition(.blurReplace)
+      }
+    case .trackPeek:
+      IslandTrackPeekRow(media: model.media, artwork: model.artwork, notchHeight: model.notch.rect.height)
+        .frame(width: bodyWidth(for: .trackPeek))
+        .fixedSize()
+        .transition(.blurReplace)
     case .hud:
       if case .hud(let kind, let level, let muted) = model.activity {
         IslandHUDRow(kind: kind, level: level, muted: muted, notchHeight: model.notch.rect.height)
@@ -189,147 +280,34 @@ struct IslandView: View {
           .fixedSize()
           .transition(.opacity)
       }
-    case .expanded:
-      IslandExpandedView(model: model, actions: actions)
-        .frame(width: bodyWidth(for: .expanded), height: model.size(for: .expanded).height)
-        .fixedSize()
-        // The content enters coming into focus and growing from the notch.
-        .transition(.blurReplace.combined(with: .scale(0.9, anchor: .top)))
-    }
-  }
-}
-
-/// Volume or brightness: symbol and bar just below the notch.
-private struct IslandHUDRow: View {
-  let kind: HUDKind
-  let level: Float
-  let muted: Bool
-  let notchHeight: CGFloat
-
-  var body: some View {
-    VStack(spacing: 0) {
-      Color.clear.frame(height: notchHeight)
-      HStack(spacing: TsukumoTokens.Spacing.sm) {
-        Image(systemName: HUDMath.symbol(for: kind, level: level, muted: muted))
-          .font(.system(size: 13, weight: .semibold))
-          .frame(width: 22)
-          .contentTransition(.symbolEffect(.replace))
-        GeometryReader { proxy in
-          ZStack(alignment: .leading) {
-            Capsule().fill(.white.opacity(0.22))
-            Capsule().fill(.white)
-              .frame(width: max(proxy.size.width * CGFloat(muted ? 0 : level), 0))
-          }
-        }
-        .frame(height: 6)
-      }
-      .foregroundStyle(.white)
-      .padding(.horizontal, TsukumoTokens.Spacing.lg)
-      .frame(height: IslandGeometry.lyricsRowHeight - 4, alignment: .top)
-    }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(kind == .volume ? "Volume" : "Brightness"))
-    .accessibilityValue(Text(verbatim: "\(Int((muted ? 0 : level) * 100))%"))
-  }
-}
-
-/// Island silhouette: two concave fillets toward the screen's top edge
-/// and two round corners at the bottom. The fillets sit inside the frame, at the sides of the body.
-struct IslandShape: Shape {
-  var shoulder: CGFloat
-  var bottomRadius: CGFloat
-
-  func path(in rect: CGRect) -> Path {
-    let shoulder = max(min(shoulder, rect.width / 4, rect.height / 2), 0)
-    let left = rect.minX + shoulder
-    let right = rect.maxX - shoulder
-    let radius = max(min(bottomRadius, (right - left) / 2, rect.height - shoulder), 0)
-    var path = Path()
-    path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-    path.addQuadCurve(to: CGPoint(x: left, y: rect.minY + shoulder), control: CGPoint(x: left, y: rect.minY))
-    path.addArc(
-      tangent1End: CGPoint(x: left, y: rect.maxY), tangent2End: CGPoint(x: left + radius, y: rect.maxY),
-      radius: radius
-    )
-    path.addArc(
-      tangent1End: CGPoint(x: right, y: rect.maxY), tangent2End: CGPoint(x: right, y: rect.maxY - radius),
-      radius: radius
-    )
-    path.addLine(to: CGPoint(x: right, y: rect.minY + shoulder))
-    path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY), control: CGPoint(x: right, y: rect.minY))
-    path.closeSubpath()
-    return path
-  }
-}
-
-/// Short activity on both sides of the notch.
-private struct IslandCompactView: View {
-  let activity: IslandActivity
-  let notchWidth: CGFloat
-  let artwork: NSImage?
-  let indicator: IslandPlaybackIndicator
-
-  var body: some View {
-    HStack(spacing: 0) {
-      leading.frame(width: IslandGeometry.earWidth)
-      Color.clear.frame(width: notchWidth)
-      trailing.frame(width: IslandGeometry.earWidth)
-    }
-    .font(.system(size: 12, weight: .semibold))
-    .foregroundStyle(.white)
-    .accessibilityElement(children: .combine)
-  }
-
-  @ViewBuilder private var leading: some View {
-    switch activity {
-    case .charging:
-      Image(systemName: "bolt.fill").foregroundStyle(.green)
-        .accessibilityLabel(Text("Power connected"))
-    case .track:
-      if let artwork {
-        Image(nsImage: artwork).resizable().scaledToFill()
-          .frame(width: 20, height: 20)
-          .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-      } else {
-        Image(systemName: "music.note")
-      }
-    case .event:
-      Image(systemName: "calendar").foregroundStyle(.red)
-    case .lock, .hud:
-      EmptyView()
     }
   }
 
-  @ViewBuilder private var trailing: some View {
-    switch activity {
-    case .charging(let percent):
-      if let percent {
-        Text(verbatim: "\(percent)%").monospacedDigit().foregroundStyle(.green)
-      } else {
-        Image(systemName: "powerplug.fill").foregroundStyle(.green)
-      }
-    case .track(let title):
-      // Animated on purpose while the music plays (exception to DESIGN.md §5.1), but
-      // by Core Animation: SwiftUI does not redraw the island on every frame.
+  /// The open island. Prepared, it waits unseen and enters as its own transition would.
+  @ViewBuilder private var expandedContent: some View {
+    let isShown = model.presentation == .expanded
+    if isShown || model.isPrepared {
       Group {
-        switch indicator {
-        case .waveform: IslandBars(style: .waveform, isPlaying: true)
-        case .bars: IslandBars(style: .equalizer(colors: IslandArtworkPalette.colors(for: artwork)), isPlaying: true)
-        case .still: Image(systemName: "waveform")
+        if model.showsWidgets, let board = model.board, let catalog = model.catalog {
+          IslandWidgetsPage(model: model, board: board, catalog: catalog, look: model.widgetLook)
+        } else {
+          IslandExpandedView(model: model, actions: actions)
         }
       }
-      .accessibilityElement()
-      .accessibilityLabel(Text(verbatim: title))
-    case .event(let title, let minutes):
-      Text(verbatim: "\(minutes) min").monospacedDigit()
-        .accessibilityLabel(Text(verbatim: "\(title), \(minutes) min"))
-    case .lock, .hud:
-      EmptyView()
+      .frame(width: bodyWidth(for: .expanded), height: model.size(for: .expanded).height)
+      .overlay(alignment: .topLeading) { IslandPageCapsule.band(model: model, showPage: actions.showPage) }
+      .fixedSize()
+      .blur(radius: isShown ? 0 : 10)
+      .scaleEffect(isShown ? 1 : 0.85, anchor: .top)
+      .opacity(isShown ? 1 : 0)
+      .allowsHitTesting(isShown)
+      .accessibilityHidden(!isShown)
+      // The content enters coming into focus and growing from the notch.
+      .transition(.blurReplace.combined(with: .scale(0.9, anchor: .top)))
     }
   }
 }
 
-/// Open panel: battery in the notch band, track and controls below.
 private struct IslandExpandedView: View {
   let model: IslandModel
   let actions: IslandActions
@@ -343,13 +321,13 @@ private struct IslandExpandedView: View {
           .padding(.horizontal, TsukumoTokens.Spacing.xl)
           .padding(.top, 4)
           .frame(
-            height: IslandGeometry.expandedBodyHeight + IslandGeometry.playerExtraHeight, alignment: .top)
+            height: model.sizeOffsets.bodyHeight + IslandGeometry.playerExtraHeight, alignment: .top)
       } else {
         idleHeader
         Text("Nothing playing")
           .font(.system(size: 13))
           .foregroundStyle(.secondary)
-          .frame(height: IslandGeometry.expandedBodyHeight)
+          .frame(height: model.sizeOffsets.bodyHeight)
       }
 
       if let event = model.nextEvent {
@@ -369,6 +347,7 @@ private struct IslandExpandedView: View {
     HStack(spacing: 0) {
       Image(systemName: "music.note")
         .foregroundStyle(.secondary)
+        .opacity(model.pageCount > 1 ? 0 : 1)
         .frame(maxWidth: .infinity, alignment: .leading)
       Color.clear.frame(width: model.notch.rect.width)
       battery.frame(maxWidth: .infinity, alignment: .trailing)
@@ -384,7 +363,7 @@ private struct IslandExpandedView: View {
         Text(verbatim: "\(percent)%").monospacedDigit()
       }
       Image(systemName: model.power.symbol)
-        .foregroundStyle(model.power.isPluggedIn ? AnyShapeStyle(.green) : AnyShapeStyle(.white))
+        .foregroundStyle(model.power.tint)
     }
     .accessibilityElement(children: .combine)
   }

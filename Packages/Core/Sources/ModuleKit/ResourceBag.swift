@@ -20,7 +20,7 @@ public enum ResourceBagError: Error, Equatable {
 @MainActor
 public final class ResourceBag {
   public enum Kind: String, Sendable, CaseIterable {
-    case observer, timer, subscription, task, monitor, process, connection, statusItem, window, other
+    case observer, timer, subscription, task, monitor, process, connection, statusItem, window, widget, other
   }
 
   /// Token of a single registered resource.

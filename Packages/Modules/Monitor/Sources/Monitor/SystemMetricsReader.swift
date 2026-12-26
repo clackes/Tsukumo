@@ -194,7 +194,7 @@ public enum SystemMetricsReader {
 
   private static let diskCache = DiskCache()
 
-  private static func readBattery() -> BatteryReading? {
+  static func readBattery() -> BatteryReading? {
     let info = IOPSCopyPowerSourcesInfo().takeRetainedValue()
     let sources = IOPSCopyPowerSourcesList(info).takeRetainedValue() as Array
     for source in sources {

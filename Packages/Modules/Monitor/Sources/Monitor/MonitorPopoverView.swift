@@ -5,21 +5,29 @@ import AppKit
 import DesignSystem
 import SwiftUI
 
-/// Content of the Monitor popover: rings, CPU history, network and temperatures.
-/// No continuous animation: the view redraws only when a
-/// sample arrives and only while the panel is open. Animations are short springs
-/// on open (rings and charts drawing themselves) and at every new sample.
+/// Content of the Monitor popover: rings, CPU history, network, GPU and power, temperatures.
+/// No continuous animation: the view redraws only when a sample arrives and only while
+/// the panel is open. Rings and charts draw themselves on open; samples then update the
+/// values without animating. An animated step at every sample (once a second) kept the
+/// whole popover re-rendering at the display's rate: about 30% CPU against 4% without,
+/// measured on 20 Dec 2026 (Debug build).
 struct MonitorPopoverView: View {
   let model: MonitorModel
   /// Closes the panel after an action (opening Activity Monitor).
   var onDismiss: (() -> Void)?
+  /// Off in Tsukumo's panel, where the tab already names the module.
+  var showsHeader = true
 
   var body: some View {
     VStack(alignment: .leading, spacing: TsukumoTokens.Spacing.md) {
-      PopoverHeader(Text("Monitor"), symbol: "chart.bar.fill", tint: .green) { uptime }
+      if showsHeader {
+        PopoverHeader(Text("Monitor"), symbol: "chart.bar.fill", tint: .green) { uptime }
+      }
       gauges
       cpuSection
+      topAppsSection
       networkSection
+      if !MonitorFormat.powerEntries(model.power).isEmpty { powerSection }
       if !MonitorFormat.temperatureEntries(model.temperature).isEmpty { temperatureSection }
       ActivityMonitorRow(onOpen: onDismiss)
     }
@@ -39,7 +47,7 @@ struct MonitorPopoverView: View {
   // MARK: Rings
 
   private var gauges: some View {
-    PopoverSection {
+    PopoverSection(showsHeader ? nil : Text("System")) {
       Grid(alignment: .top, horizontalSpacing: TsukumoTokens.Spacing.sm, verticalSpacing: TsukumoTokens.Spacing.md) {
         GridRow {
           RingGauge(
@@ -84,8 +92,8 @@ struct MonitorPopoverView: View {
   private func batteryState(_ battery: BatteryReading) -> LocalizedStringKey {
     switch battery.state {
     case .charging: "Charging"
-    case .full: "Carica completa"
-    case .pluggedIn: "Collegata"
+    case .full: "Fully charged"
+    case .pluggedIn: "Plugged in"
     case .discharging: "On battery"
     }
   }
@@ -105,6 +113,24 @@ struct MonitorPopoverView: View {
 
   private var cpuColor: Color {
     model.cpuPercent.map { GaugeLevel(usage: $0).color } ?? .green
+  }
+
+  // MARK: Busiest apps
+
+  private var topAppsSection: some View {
+    PopoverSection(Text("Busiest Apps")) {
+      if let apps = model.topApps {
+        if apps.isEmpty {
+          Text("Nothing busy right now.").font(.caption).foregroundStyle(.secondary)
+        } else {
+          VStack(spacing: 4) {
+            ForEach(apps) { TopAppRow(app: $0) }
+          }
+        }
+      } else {
+        Text("Measuring…").font(.caption).foregroundStyle(.secondary)
+      }
+    }
   }
 
   // MARK: Network
@@ -127,6 +153,43 @@ struct MonitorPopoverView: View {
       )
       .frame(height: 30)
       .accessibilityHidden(true)
+      NetworkFacts(model: model)
+    }
+  }
+
+  // MARK: GPU and power
+
+  private var powerSection: some View {
+    PopoverSection(Text("GPU and Power")) {
+      HStack(spacing: TsukumoTokens.Spacing.sm) {
+        ForEach(MonitorFormat.powerEntries(model.power), id: \.kind) { entry in
+          ReadingChip(label: entry.label, symbol: entry.symbol, value: entry.value, tint: tint(of: entry))
+            .help(help(for: entry))
+        }
+      }
+    }
+  }
+
+  /// GPU coloured as the rings when busy; battery green while it charges.
+  private func tint(of entry: PowerEntry) -> Color {
+    switch entry.kind {
+    case .gpu:
+      let level = model.power?.gpuPercent.map { GaugeLevel(usage: $0) } ?? .normal
+      return level == .normal ? .secondary : level.color
+    case .mac: return .secondary
+    case .battery: return (model.power?.batteryWatts ?? 0) >= 0.05 ? .green : .secondary
+    }
+  }
+
+  private func help(for entry: PowerEntry) -> Text {
+    switch entry.kind {
+    case .gpu: return Text("Graphics processor in use")
+    case .mac: return Text("What the whole Mac draws right now")
+    case .battery:
+      if let adapter = model.power?.adapterWatts {
+        return Text("Into the battery (+) or out of it (−). Power adapter: \(adapter) W")
+      }
+      return Text("Into the battery (+) or out of it (−)")
     }
   }
 
@@ -158,7 +221,9 @@ private struct RingGauge: View {
   /// On open the ring starts from zero and fills up.
   @State private var drawn = false
 
-  private var fraction: Double { drawn ? min(max(percent ?? 0, 0), 100) / 100 : 0 }
+  /// The whole percent on show: the ring moves only when the number changes.
+  private var shown: Int? { percent.map { Int(min(max($0, 0), 100).rounded()) } }
+  private var fraction: Double { drawn ? Double(shown ?? 0) / 100 : 0 }
 
   var body: some View {
     VStack(spacing: TsukumoTokens.Spacing.xs) {
@@ -169,7 +234,8 @@ private struct RingGauge: View {
           .stroke(level.color.gradient, style: StrokeStyle(lineWidth: Self.line, lineCap: .round))
           .rotationEffect(.degrees(-90))
           .opacity(fraction > 0 ? 1 : 0)
-          .animation(.spring(response: 0.6, dampingFraction: 0.82), value: fraction)
+          // The spring fills the ring on open only; samples move it without animating.
+          .animation(.spring(response: 0.6, dampingFraction: 0.82), value: drawn)
           .animation(.easeInOut(duration: 0.4), value: level)
         VStack(spacing: 0) {
           if let symbol {
@@ -179,8 +245,6 @@ private struct RingGauge: View {
             Text(verbatim: percent.map { String(Int($0.rounded())) } ?? "—")
               .font(.system(size: 20, weight: .semibold, design: .rounded))
               .monospacedDigit()
-              .contentTransition(.numericText())
-              .animation(.snappy(duration: 0.35), value: percent.map { Int($0.rounded()) })
             if percent != nil {
               Text(verbatim: "%").font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
             }
@@ -236,11 +300,37 @@ private struct RateLabel: View {
       Text(verbatim: rate.map { MonitorFormat.rate($0) } ?? "—")
         .font(.callout.weight(.medium))
         .monospacedDigit()
-        .contentTransition(.numericText())
-        .animation(.snappy(duration: 0.35), value: rate.map { MonitorFormat.rate($0) })
         .lineLimit(1)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// A small capsule: symbol, label above and value below.
+private struct ReadingChip: View {
+  let label: String
+  let symbol: String
+  let value: String
+  let tint: Color
+
+  var body: some View {
+    HStack(spacing: TsukumoTokens.Spacing.xs) {
+      Image(systemName: symbol).font(.callout).foregroundStyle(tint)
+        .animation(.easeInOut(duration: 0.4), value: tint)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(verbatim: label).font(.caption2).foregroundStyle(.secondary)
+        Text(verbatim: value)
+          .font(.callout.weight(.semibold))
+          .monospacedDigit()
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+      }
+    }
+    .padding(.horizontal, TsukumoTokens.Spacing.sm)
+    .padding(.vertical, TsukumoTokens.Spacing.xs)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(.primary.opacity(0.06), in: Capsule())
+    .accessibilityElement(children: .combine)
   }
 }
 
@@ -250,23 +340,7 @@ private struct TemperatureChip: View {
   let celsius: Double
 
   var body: some View {
-    HStack(spacing: TsukumoTokens.Spacing.xs) {
-      Image(systemName: symbol).font(.callout).foregroundStyle(tint)
-        .animation(.easeInOut(duration: 0.4), value: tint)
-      VStack(alignment: .leading, spacing: 0) {
-        Text(verbatim: label).font(.caption2).foregroundStyle(.secondary)
-        Text(verbatim: "\(Int(celsius.rounded()))°")
-          .font(.callout.weight(.semibold))
-          .monospacedDigit()
-          .contentTransition(.numericText())
-          .animation(.snappy(duration: 0.35), value: Int(celsius.rounded()))
-      }
-    }
-    .padding(.horizontal, TsukumoTokens.Spacing.sm)
-    .padding(.vertical, TsukumoTokens.Spacing.xs)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(.primary.opacity(0.06), in: Capsule())
-    .accessibilityElement(children: .combine)
+    ReadingChip(label: label, symbol: symbol, value: "\(Int(celsius.rounded()))°", tint: tint)
   }
 
   /// Hot sensor: orange from 70 °C, red from 85 °C.
@@ -299,78 +373,79 @@ private struct ActivityMonitorRow: View {
 
   private func open() {
     onOpen?()
-    guard
-      let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor")
-    else { return }
-    NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    ActivityMonitorApp.open()
   }
 }
 
-/// Line chart without axes: the latest sample sits on the right and the curve grows
-/// from the right until the buffer is full. `scale` is the full-scale value.
-struct Sparkline: View {
-  struct Series {
-    let values: [Double]
-    let color: Color
-    let filled: Bool
-  }
-
-  let series: [Series]
-  let capacity: Int
-  let scale: Double
-  /// On open the line is drawn from left to right.
-  @State private var drawn = false
+/// The local address (a click copies it) and the traffic since startup.
+private struct NetworkFacts: View {
+  let model: MonitorModel
+  @State private var copied = false
 
   var body: some View {
-    ZStack {
-      RoundedRectangle(cornerRadius: 4, style: .continuous)
-        .fill(.primary.opacity(0.04))
-      ForEach(series.indices, id: \.self) { index in
-        let item = series[index]
-        if item.filled {
-          SparklineShape(values: item.values, capacity: capacity, scale: scale, closed: true)
-            .fill(
-              LinearGradient(
-                colors: [item.color.opacity(0.45), item.color.opacity(0.05)], startPoint: .top, endPoint: .bottom)
-            )
-            .opacity(drawn ? 1 : 0)
+    HStack(spacing: TsukumoTokens.Spacing.sm) {
+      if let address = model.localAddress {
+        Button {
+          NSPasteboard.general.clearContents()
+          NSPasteboard.general.setString(address, forType: .string)
+          copied = true
+        } label: {
+          Label {
+            Text(verbatim: address).monospacedDigit()
+          } icon: {
+            Image(systemName: copied ? "checkmark" : "doc.on.doc")
+          }
         }
-        SparklineShape(values: item.values, capacity: capacity, scale: scale, closed: false)
-          .trim(from: 0, to: drawn ? 1 : 0)
-          .stroke(item.color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        .buttonStyle(.borderless)
+        .help(Text("Copy the local IP address"))
+        .accessibilityLabel(Text("Local IP address \(address), copy"))
+      }
+      Spacer(minLength: 0)
+      if let received = model.totalReceivedBytes, let sent = model.totalSentBytes {
+        Text("Total ↓\(MonitorFormat.total(received)) ↑\(MonitorFormat.total(sent))")
+          .monospacedDigit()
+          .foregroundStyle(.secondary)
+          .help(Text("Traffic since the Mac started"))
       }
     }
-    .animation(.easeOut(duration: 0.7), value: drawn)
-    .onAppear { drawn = true }
+    .font(.caption)
+    .lineLimit(1)
   }
 }
 
-struct SparklineShape: Shape {
-  let values: [Double]
-  let capacity: Int
-  let scale: Double
-  let closed: Bool
+/// One busy app: icon, name and processor share (100% = one core).
+/// One of the busiest apps: icon, name, share of the processor (popover, panel, Activity).
+struct TopAppRow: View {
+  let app: AppUsage
 
-  func path(in rect: CGRect) -> Path {
-    var path = Path()
-    guard !values.isEmpty, capacity > 1, scale > 0 else { return path }
-    let step = rect.width / CGFloat(capacity - 1)
-    let inset: CGFloat = 1.5
-    let height = rect.height - inset * 2
-    // The most recent sample sits on the right edge.
-    let offset = capacity - values.count
-    let points = values.enumerated().map { index, value in
-      CGPoint(
-        x: rect.minX + CGFloat(index + offset) * step,
-        y: rect.maxY - inset - CGFloat(min(max(value / scale, 0), 1)) * height)
+  var body: some View {
+    HStack(spacing: TsukumoTokens.Spacing.sm) {
+      Image(nsImage: AppIcons.icon(for: app))
+        .resizable()
+        .frame(width: 16, height: 16)
+      Text(verbatim: app.name).font(.callout).lineLimit(1).truncationMode(.middle)
+      Spacer(minLength: 0)
+      Text(verbatim: "\(Int(app.cpuPercent.rounded()))%")
+        .font(.callout.monospacedDigit())
+        .foregroundStyle(GaugeLevel(usage: min(app.cpuPercent, 100)).color)
     }
-    path.move(to: closed ? CGPoint(x: points[0].x, y: rect.maxY) : points[0])
-    if closed { path.addLine(to: points[0]) }
-    for point in points.dropFirst() { path.addLine(to: point) }
-    if closed {
-      path.addLine(to: CGPoint(x: points[points.count - 1].x, y: rect.maxY))
-      path.closeSubpath()
-    }
-    return path
+    .accessibilityElement(children: .combine)
+  }
+}
+
+/// App icons by path, kept while Monitor runs: the list redraws every second.
+@MainActor
+enum AppIcons {
+  private static var cache: [String: NSImage] = [:]
+
+  static func icon(for app: AppUsage) -> NSImage {
+    if let icon = cache[app.id] { return icon }
+    let icon =
+      app.isApp
+      ? NSWorkspace.shared.icon(forFile: app.id)
+      : NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil) ?? NSImage()
+    if cache.count > 200 { cache.removeAll() }
+    cache[app.id] = icon
+    return icon
   }
 }

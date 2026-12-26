@@ -50,6 +50,8 @@
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Tsukumo shows your next event in the notch. Calendar data stays on this Mac.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Tsukumo shows your camera in the Mirror widget, only after you press its button, until you stop it or close the island. Nothing is recorded or sent.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 clackes. Licensed under GPL-3.0.</string>
 	<key>NSLocalNetworkUsageDescription</key>

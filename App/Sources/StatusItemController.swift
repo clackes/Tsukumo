@@ -41,7 +41,8 @@ final class StatusItemController: NSObject {
             restoreSwitcher: { [weak self] in
               self?.popover?.close()
               self?.restoreNativeSwitcher()
-            }))
+            },
+            closePanel: { [weak self] in self?.popover?.close() }))
       }
     }
     setVisible(isVisible)

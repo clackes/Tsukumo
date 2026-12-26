@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Foundation
+import MediaKit
 import ModuleKit
 
 /// Player heart: Music favorites via AppleScript. Spotify and the other

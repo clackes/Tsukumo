@@ -14,6 +14,9 @@ public final class ConvertModule: TsukumoModule {
   public nonisolated static let descriptor = ModuleDescriptor(
     id: "convert",
     nameKey: "Convert",
+    summaryKey: "Convert a file by dragging it and holding ⌘.",
+    guideKey: "Drag a file, hold ⌘ and drop it on a format. The original is not touched.",
+    group: .system,
     symbol: "arrow.triangle.2.circlepath",
     tint: .orange,
     permissions: [],
@@ -163,7 +166,7 @@ public final class ConvertModule: TsukumoModule {
   nonisolated private static func convertOne(
     _ file: URL, to format: OutputFormat, index: Int, count: Int, progress: @escaping @Sendable (Double) -> Void
   ) async throws -> [URL] {
-    if let preset = format.ffmpegPreset {
+    if let preset = format.ffmpegPreset(from: file) {
       let share = 1 / Double(count)
       return [
         try await FFmpegStage.convert(file, to: preset) { fraction in

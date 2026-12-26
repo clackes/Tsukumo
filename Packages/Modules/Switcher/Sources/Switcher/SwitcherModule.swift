@@ -23,6 +23,9 @@ public final class SwitcherModule: TsukumoModule {
   public nonisolated static let descriptor = ModuleDescriptor(
     id: "switcher",
     nameKey: "Switcher",
+    summaryKey: "Switch between windows with previews.",
+    guideKey: "Hold the shortcut's modifier and press ⇥ to go through the open windows. Let go to switch.",
+    group: .windows,
     symbol: "rectangle.stack",
     tint: .purple,
     permissions: [.accessibility],
@@ -42,16 +45,8 @@ public final class SwitcherModule: TsukumoModule {
     let prefs: SwitcherPrefs = context.settings.value(forKey: "prefs", moduleID: Self.descriptor.id) ?? SwitcherPrefs()
     model.prefs = prefs
     let controller = SwitcherController(prefs: prefs)
-    let keys = controller.keys
-    let sink = controller.sink
-    let handler: InputTapHandler = { type, event in
-      let code = event.getIntegerValueField(.keyboardEventKeycode)
-      let (action, consume) = keys.withLock { $0.handle(type: type, keyCode: code, flags: event.flags) }
-      if let action { sink.send(action) }
-      return consume ? nil : event
-    }
-    let subscription = try context.inputTaps.subscribe(.active, mask: SwitcherController.mask, handler: handler)
-    context.resources.addInputTap(subscription)
+    context.resources.addInputTap(
+      try SwitcherController.listen(context.inputTaps, keys: controller.keys, sink: controller.sink))
     // Spike 6: with which permissions the keyboard's active tap really works.
     Logger(subsystem: "dev.local.tsukumo", category: "switcher").notice(
       "active tap ready; accessibility \(AXIsProcessTrusted()), input monitoring \(CGPreflightListenEventAccess())")
@@ -176,6 +171,19 @@ final class SwitcherController {
     keys = KeyBox(SwitcherKeys(trigger: prefs.trigger))
     sink.controller = self
     panel.onPick = { [weak self] index in self?.pick(index) }
+  }
+
+  /// Ahead of the other modules: while the switcher is open the keys are its own, and ⌘Q
+  /// must not bring up Tools' quit hint. Closed, it takes only its shortcut.
+  static func listen(_ taps: InputTapService, keys: KeyBox, sink: ActionSink) throws(InputTapError)
+    -> InputTapSubscription
+  {
+    try taps.subscribe(.active, mask: mask, first: true) { type, event in
+      let code = event.getIntegerValueField(.keyboardEventKeycode)
+      let (action, consume) = keys.withLock { $0.handle(type: type, keyCode: code, flags: event.flags) }
+      if let action { sink.send(action) }
+      return consume ? nil : event
+    }
   }
 
   func handle(_ action: SwitcherAction) {

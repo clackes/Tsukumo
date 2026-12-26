@@ -220,15 +220,15 @@ struct SoundModelTests {
 @MainActor
 final class FakeBackend: AudioBackend {
   var devices = [
-    AudioOutputDevice(id: 1, uid: "a", name: "Altoparlanti", kind: .builtIn),
-    AudioOutputDevice(id: 2, uid: "b", name: "Schermo", kind: .display),
+    AudioDevice(id: 1, uid: "a", name: "Altoparlanti", kind: .builtIn),
+    AudioDevice(id: 2, uid: "b", name: "Schermo", kind: .display),
   ]
   var defaultID: AudioObjectID? = 1
   var lastIncludedSystem: Bool?
   var volumes: [AudioObjectID: Double] = [1: 0.5]
   var muted: [AudioObjectID: Bool] = [1: false]
 
-  func outputDevices() -> [AudioOutputDevice] { devices }
+  func outputDevices() -> [AudioDevice] { devices }
   func defaultOutputID() -> AudioObjectID? { defaultID }
   func setDefaultOutput(_ id: AudioObjectID, includingSystemEffects: Bool) -> Bool {
     defaultID = id

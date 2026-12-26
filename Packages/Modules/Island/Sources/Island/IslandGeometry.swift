@@ -3,6 +3,7 @@
 
 import CoreGraphics
 import Foundation
+import ModuleKit
 
 /// Shape of the island. The panel frame always matches the shape (DESIGN.md §2.1.1).
 enum IslandPresentation: String, Sendable, CaseIterable {
@@ -16,6 +17,14 @@ enum IslandPresentation: String, Sendable, CaseIterable {
   case lyrics
   /// Volume or brightness bar just below the notch.
   case hud
+  /// Pointer over the closed notch in click mode: a little larger, a hint that a click opens it.
+  case peek
+  /// A card under the notch with the new track's cover, title and artist (NotchNook's
+  /// peek on song change).
+  case trackPeek
+  /// A card under the notch for an alert with buttons (NotchNook's cards: "Timer
+  /// finished" with Repeat and Stop).
+  case alertCard
   /// Open panel with the controls.
   case expanded
 }
@@ -29,6 +38,12 @@ enum IslandActivity: Equatable, Sendable {
   case lock(isLocked: Bool)
   /// Volume or brightness just changed with the keys.
   case hud(kind: HUDKind, level: Float, muted: Bool)
+  /// A notice from another module (`NotchAlert`): a finished timer.
+  case alert(NotchAlert)
+  /// Files waiting on the Shelf, at rest (NotchNook's tray live activity).
+  case shelf(count: Int)
+  /// Browser downloads under way, at rest (NotchNook's downloads live activity).
+  case download(DownloadSummary)
 
   var isHUD: Bool {
     if case .hud = self { return true }
@@ -37,6 +52,17 @@ enum IslandActivity: Equatable, Sendable {
 
   var isLock: Bool {
     if case .lock = self { return true }
+    return false
+  }
+
+  var isTrack: Bool {
+    if case .track = self { return true }
+    return false
+  }
+
+  /// An alert that comes with buttons: it shows as a card, and hovering it does not open the island.
+  var hasActions: Bool {
+    if case .alert(let alert) = self { return !alert.actions.isEmpty }
     return false
   }
 }
@@ -51,6 +77,8 @@ struct NotchMetrics: Equatable, Sendable {
 enum IslandGeometry {
   /// Width of each side added in the compact shape.
   static let earWidth: CGFloat = 52
+  /// How much the notch grows on each side (and downwards) while peeking.
+  static let peekGrowth: CGFloat = 8
   /// Width of the left side hosting the lock: the notch does not widen to the right.
   static let lockEarWidth: CGFloat = 34
   static let expandedMinWidth: CGFloat = 400
@@ -64,6 +92,11 @@ enum IslandGeometry {
   /// Height of the song text row under the notch.
   static let lyricsRowHeight: CGFloat = 28
   static let lyricsMinWidth: CGFloat = 340
+  /// NotchNook's quick peek is 315×77 pt: the card's width, and its row under a 32 pt notch.
+  static let trackPeekWidth: CGFloat = 315
+  static let trackPeekRowHeight: CGFloat = 45
+  /// An alert card is wider, for its title and two buttons side by side.
+  static let alertCardWidth: CGFloat = 360
   /// Height of the next event row in the open island.
   static let eventRowHeight: CGFloat = 34
   /// Width of the AirDrop zone, on the right in the files row.
@@ -101,7 +134,8 @@ enum IslandGeometry {
     for presentation: IslandPresentation,
     notch: CGRect,
     screenFrame: CGRect,
-    extraHeight: CGFloat = 0
+    extraHeight: CGFloat = 0,
+    offsets: IslandSizeOffsets = .zero
   ) -> CGRect {
     let size: CGSize
     switch presentation {
@@ -114,15 +148,25 @@ enum IslandGeometry {
       return CGRect(x: minX, y: notch.minY, width: maxX - minX, height: notch.height)
     case .compact:
       size = CGSize(width: notch.width + (earWidth + shoulderRadius) * 2, height: notch.height)
+    case .peek:
+      size = CGSize(width: notch.width + (peekGrowth + shoulderRadius) * 2, height: notch.height + peekGrowth)
+    case .trackPeek, .alertCard:
+      let cardWidth = presentation == .alertCard ? alertCardWidth : trackPeekWidth
+      size = CGSize(
+        width: max(notch.width + earWidth * 2, cardWidth) + shoulderRadius * 2,
+        height: notch.height + trackPeekRowHeight
+      )
     case .lyrics, .hud:
       size = CGSize(
         width: max(notch.width + earWidth * 2, lyricsMinWidth) + shoulderRadius * 2,
         height: notch.height + lyricsRowHeight
       )
     case .expanded:
+      // NotchNook's open width and height offsets; never narrower than the notch.
+      let body = max(max(notch.width + earWidth * 2, expandedMinWidth) + offsets.clamped.openWidth, notch.width)
       size = CGSize(
-        width: max(notch.width + earWidth * 2, expandedMinWidth) + shoulderRadius * 2,
-        height: notch.height + expandedBodyHeight + extraHeight
+        width: body + shoulderRadius * 2,
+        height: notch.height + offsets.bodyHeight + extraHeight
       )
     }
     let width = min(size.width, screenFrame.width)
@@ -131,9 +175,11 @@ enum IslandGeometry {
     return CGRect(x: originX, y: notch.maxY - size.height, width: width, height: size.height)
   }
 
-  /// Zone where a dragged file makes the island open: the notch with a little margin.
+  /// Zone where a dragged file makes the island open: the notch, wider and
+  /// reaching well below it. The pointer must not need to touch the top edge,
+  /// where macOS opens Mission Control during a drag.
   static func hotZone(notch: CGRect) -> CGRect {
-    notch.insetBy(dx: -36, dy: -12)
+    CGRect(x: notch.minX - 60, y: notch.minY - 70, width: notch.width + 120, height: notch.height + 82)
   }
 
   /// `true` if the point (view coordinates, origin at bottom left) is on the AirDrop zone.
@@ -142,16 +188,22 @@ enum IslandGeometry {
     return point.x >= trailing - airDropWidth && point.x <= trailing && point.y >= 0 && point.y <= shelfHeight
   }
 
-  /// Which shape to show. Without a notch there is no opening on mouse hover.
+  /// Which shape to show. Without a notch there is no opening on mouse hover. The
+  /// inline HUD takes the compact shape, in the notch line; a track change can show
+  /// as a card under the notch instead of beside it.
   static func presentation(
-    isOpen: Bool, activity: IslandActivity?, hasNotch: Bool, showsLyrics: Bool = false
+    isOpen: Bool, activity: IslandActivity?, hasNotch: Bool, showsLyrics: Bool = false, peeking: Bool = false,
+    inlineHUD: Bool = false, peeksTracks: Bool = false
   ) -> IslandPresentation {
     if isOpen, hasNotch || activity != nil || showsLyrics { return .expanded }
     if let activity {
-      if activity.isHUD { return .hud }
+      if activity.isHUD { return inlineHUD ? .compact : .hud }
+      if activity.isTrack, peeksTracks { return .trackPeek }
+      if activity.hasActions { return .alertCard }
       return activity.isLock ? .lock : .compact
     }
-    return showsLyrics ? .lyrics : .collapsed
+    if showsLyrics { return .lyrics }
+    return peeking && hasNotch ? .peek : .collapsed
   }
 
   /// Radius of the open island's bottom corners.
@@ -192,6 +244,13 @@ enum IslandGeometry {
     min(expandedCornerRadius, max(height / 2, 0))
   }
 
+  /// The same with the user's corners, reached as the island comes out: at the notch's
+  /// height they are always the notch's.
+  static func cornerRadius(height: CGFloat, notchHeight: CGFloat, corners: CGFloat) -> CGFloat {
+    let out = min(max((height - notchHeight) / max(notchHeight, 1), 0), 1)
+    return min(expandedCornerRadius + (corners - expandedCornerRadius) * out, max(height / 2, 0))
+  }
+
   /// Glow opacity: zero until the island exceeds the text row, full when open.
   static func haloOpacity(height: CGFloat, notchHeight: CGFloat) -> CGFloat {
     let start = notchHeight + lyricsRowHeight
@@ -206,6 +265,21 @@ enum IslandGeometry {
       width: frame.width + haloMargin * 2,
       height: frame.height + haloMargin
     )
+  }
+
+  /// The window's frame while the shape goes from one frame to another: both of them and the
+  /// little the spring goes beyond, never above the top edge. Whole points, as AppKit wants.
+  static func stage(from: CGRect, to target: CGRect, damping: Double) -> CGRect {
+    let both = from.union(target)
+    // How far a spring with this damping goes beyond its target, as a part of the way.
+    let damping = min(max(damping, 0.1), 0.99)
+    let beyond = CGFloat(exp(-damping * .pi / (1 - damping * damping).squareRoot()))
+    let bounce = CGSize(
+      width: abs(target.width - from.width) / 2 * beyond, height: abs(target.height - from.height) * beyond)
+    return CGRect(
+      x: both.minX - bounce.width, y: both.minY - bounce.height,
+      width: both.width + bounce.width * 2, height: both.height + bounce.height
+    ).integral
   }
 
   /// Intermediate morph frame, rounded to screen pixels.

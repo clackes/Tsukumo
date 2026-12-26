@@ -88,6 +88,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Vorssaint (GPL-3.0-or-later)
+
+The menu bar panel's look, the clipboard's link cleaning, the fixed order of Spaces and the quick toggles take code from [Vorssaint](https://github.com/vorssaint/vorssaint-utils), © 2026 Vorssaint, under the GNU General Public License v3.0 or later. The files that contain it carry its copyright line next to ours. Tsukumo is not affiliated with Vorssaint and uses none of its branding. The license text is in [LICENSE](LICENSE).
+
 ## mediaremote-adapter (BSD-3-Clause)
 
 <https://github.com/ejbills/mediaremote-adapter> (fork of <https://github.com/ungive/mediaremote-adapter>), Copyright (c) 2025 Jonas van den Berg and contributors, (c) 2025-2026 ejbills. Used by the Island to read the track that is playing. Vendored in [Packages/Vendor/mediaremote-adapter](Packages/Vendor/mediaremote-adapter); license text in [ThirdParty/licenses/mediaremote-adapter-BSD-3-Clause.txt](ThirdParty/licenses/mediaremote-adapter-BSD-3-Clause.txt).

@@ -156,3 +156,31 @@ For each line, run the command and then perform the action for the whole duratio
 - `Tools/perf/measure.sh s6-sound 60 keep`: Sound popover open, with music.
 - `Tools/perf/measure.sh s6-switcher 60 keep`: ⌘⇥ repeated every 2–3 s.
 - `Tools/perf/measure.sh s6-snap 60 keep`: drag a window toward the edges for the whole minute.
+
+### Measured on 20 Dec 2026: Monitor popover open
+
+`top -pid` every 2 s, Debug build, MacBook on AC, Dock strip and islands on.
+
+| State | Tsukumo CPU |
+|---|---|
+| Popover closed | 0–3% |
+| Popover open, values animated at every sample (before) | 26–40%, about 32% on average |
+| Popover open, the rings' per-sample step shortened to 0.3 s | 29–35% |
+| Popover open, no animation at samples (rings and charts still draw on open) | 4–7% at first, then about 3.7% |
+
+A sample showed the main thread spending about half its time in Core Animation's display cycle: every animated value change re-rendered the whole popover at the display's rate, for a third of each second. The fix is the rule in `MonitorPopoverView`: animate on open, not at samples. The busiest-apps reader is about 2% of the main thread's work.
+
+### Measured on 20 Dec 2026: at rest with the strip beside the Dock
+
+Same method, panel and popovers closed, Dock strip on with Monitor's CPU widget.
+
+| State | Tsukumo CPU (32–42 s) |
+|---|---|
+| Level bar animated at each segment change (before) | 1.44% average, peaks of 6.4% every 5 s |
+| Level bar not animated | 0.44% and 0.41% average, peaks of 1.2% |
+
+Same cause as the popover: the strip is always on screen, Monitor samples it every 5 s, and every animated step re-rendered it at the display's rate. `SegmentedMeter` no longer animates. Panel tabs, measured open for 8 s each: Modules 1.5%, Tools 0.2%, Sound 0.2%, Clipboard 1.6%, Snippets 1.4%, Islands 0.5%, Monitor 4.1% (it samples every second).
+
+### Measured on 21 Dec 2026: GPU and power in the Monitor popover
+
+The GPU load (`IOAccelerator` → `PerformanceStatistics`) and the battery's telemetry (`AppleSmartBattery`: voltage, current, `PowerTelemetryData.SystemLoad`, adapter) are registry properties: all the reads together cost about 74 µs on an M4 (200 reads timed in a release build). They follow the samples only while the popover, the panel tab or Settings are open; the services are looked up on open and released on close. With the popover open Tsukumo stayed at 3.5–5.9% (Debug build, `top` every 2 s), the same as before. The values matched `ioreg` at the same moment: GPU 75%, Mac 11.8 W (`SystemLoad` 11838 mW).

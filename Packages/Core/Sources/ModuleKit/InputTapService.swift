@@ -123,9 +123,13 @@ public final class InputTapService {
 
   /// Subscribes a handler. If the tap cannot be created, the subscription is not
   /// left registered and `.tapUnavailable` is thrown.
+  /// - Parameter first: ahead of the subscribers already there, which otherwise get
+  ///   the events in the order they came. For one that must take the keys from all the
+  ///   others, such as Cleaning Mode.
   public func subscribe(
     _ kind: TapKind,
     mask: CGEventMask,
+    first: Bool = false,
     handler: @escaping InputTapHandler
   ) throws(InputTapError) -> InputTapSubscription {
     guard mask != 0 else { throw .emptyMask }
@@ -133,7 +137,8 @@ public final class InputTapService {
     let id = nextID
     var tap = taps[kind] ?? Tap()
     let before = tap
-    tap.subscribers.append(Subscriber(id: id, mask: mask, handler: handler))
+    tap.subscribers.insert(
+      Subscriber(id: id, mask: mask, handler: handler), at: first ? 0 : tap.subscribers.endIndex)
 
     guard reconcile(&tap, kind: kind) else {
       taps[kind] = before

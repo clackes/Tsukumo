@@ -8,8 +8,14 @@ import Observation
 /// arbiter: no module picks an `NSWindow.Level` on its own, so Island, HUD
 /// and Switcher do not cover each other (DESIGN.md §4.3, spike 9).
 public enum SurfaceLevel: Int, Sendable, CaseIterable, Comparable {
+  /// Edge islands: above app windows, below everything else (DESIGN.md §2.1.2).
+  case edge
   /// Snap preview while dragging.
   case preview
+  /// Tsukumo's dock (DESIGN.md §2.2.3): just above the system Dock's level, above app
+  /// windows and their floating panels, below the menu bar. Apple's Dock hidden without
+  /// a restart can still peek out at the same edge until it restarts: it stays behind.
+  case dock
   /// Island: above the menu bar.
   case island
   /// Window Switcher.
@@ -19,7 +25,9 @@ public enum SurfaceLevel: Int, Sendable, CaseIterable, Comparable {
 
   public var windowLevel: NSWindow.Level {
     switch self {
+    case .edge: NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
     case .preview: .modalPanel
+    case .dock: NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
     case .island: NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
     case .switcher: .popUpMenu
     case .hud: NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
@@ -170,6 +178,9 @@ public final class SurfaceManager {
   public private(set) var statusItems: [StatusItemRecord] = []
   /// `true` while the menu bar arrow is recalling the hidden icons.
   public private(set) var revealsHidden = false
+  /// Tsukumo's dock while it is out on the left or right edge (screen coordinates);
+  /// `nil` at the bottom, hidden or off. The edge islands come out beside it.
+  public var sideDockFrame: CGRect?
   @ObservationIgnored private var liveItems: [String: NSStatusItem] = [:]
   @ObservationIgnored private let defaults: UserDefaults
 

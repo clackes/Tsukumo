@@ -20,6 +20,8 @@ public final class ModuleContext {
   public let hotkeys: Hotkeys
   /// Sampling sources shared and suspended with the screen off/locked.
   public let sampler: SharedSampler
+  /// Widgets shown in the islands (DESIGN.md §2.1.2): register them in `start()`.
+  public let widgets: WidgetCatalog
 
   public init(
     moduleID: String,
@@ -29,7 +31,8 @@ public final class ModuleContext {
     inputTaps: InputTapService,
     settings: ModuleSettingsStore,
     hotkeys: Hotkeys,
-    sampler: SharedSampler
+    sampler: SharedSampler,
+    widgets: WidgetCatalog = WidgetCatalog()
   ) {
     self.moduleID = moduleID
     self.resources = resources
@@ -39,6 +42,7 @@ public final class ModuleContext {
     self.settings = settings
     self.hotkeys = hotkeys
     self.sampler = sampler
+    self.widgets = widgets
   }
 }
 
@@ -55,12 +59,23 @@ public protocol TsukumoModule: AnyObject, Sendable {
   func stop() async
   /// Built only when the Settings page is visible.
   var settings: AnyView { get }
+  /// The module's tab in Tsukumo's menu bar panel, if it has one. Built only while
+  /// the tab is shown: what it samples starts and stops with the view.
+  var panel: AnyView? { get }
   /// Canary for private APIs.
   var health: ModuleHealth { get async }
+  /// Puts back system settings the module keeps changed while Tsukumo is closed
+  /// (a Dock preference, say, whose every write costs a Dock restart). Called when
+  /// the user turns the module off and by "Uninstall", never on quit.
+  static func restoreSystemState()
 }
 
 extension TsukumoModule {
   public var health: ModuleHealth {
     get async { .ok }
   }
+
+  public var panel: AnyView? { nil }
+
+  public static func restoreSystemState() {}
 }

@@ -10,17 +10,23 @@ import os
 public struct ModuleEntry: Sendable {
   public let descriptor: ModuleDescriptor
   public let factory: @MainActor @Sendable (ModuleContext) -> any TsukumoModule
+  /// `TsukumoModule.restoreSystemState()` of the module's type.
+  public let restoreSystemState: @MainActor @Sendable () -> Void
 
   public init(
     descriptor: ModuleDescriptor,
+    restoreSystemState: @escaping @MainActor @Sendable () -> Void = {},
     factory: @escaping @MainActor @Sendable (ModuleContext) -> any TsukumoModule
   ) {
     self.descriptor = descriptor
+    self.restoreSystemState = restoreSystemState
     self.factory = factory
   }
 
   public init<Module: TsukumoModule>(_ type: Module.Type) {
-    self.init(descriptor: type.descriptor) { Module(context: $0) }
+    self.init(
+      descriptor: type.descriptor, restoreSystemState: { Module.restoreSystemState() },
+      factory: { Module(context: $0) })
   }
 }
 
@@ -58,7 +64,7 @@ public final class ModuleRegistry {
   /// Modules whose `stop()` is still in progress, with whoever is waiting for it to finish
   /// to turn them back on: a quick off→on must not be lost.
   @ObservationIgnored private var stopping: [String: [CheckedContinuation<Void, Never>]] = [:]
-  @ObservationIgnored private let events: EventBus
+  @ObservationIgnored let events: EventBus
   @ObservationIgnored private let osVersion: OperatingSystemVersion
   @ObservationIgnored private let permissions: PermissionBroker?
   /// Status items and overlays of the modules; Settings reads it for the visibility checkmarks.
@@ -67,6 +73,8 @@ public final class ModuleRegistry {
   @ObservationIgnored private let settings: ModuleSettingsStore
   @ObservationIgnored private let hotkeys: Hotkeys
   @ObservationIgnored private let sampler: SharedSampler
+  /// Widgets of the modules that are on, shared by every island.
+  @ObservationIgnored public let widgets: WidgetCatalog
   @ObservationIgnored private let log = Logger(subsystem: "tsukumo.core", category: "registry")
 
   public init(
@@ -77,7 +85,8 @@ public final class ModuleRegistry {
     inputTaps: InputTapService = InputTapService(),
     settings: ModuleSettingsStore = .shared,
     hotkeys: Hotkeys = .shared,
-    sampler: SharedSampler = SharedSampler()
+    sampler: SharedSampler = SharedSampler(),
+    widgets: WidgetCatalog = WidgetCatalog()
   ) {
     self.events = events
     self.osVersion = osVersion
@@ -87,6 +96,7 @@ public final class ModuleRegistry {
     self.settings = settings
     self.hotkeys = hotkeys
     self.sampler = sampler
+    self.widgets = widgets
   }
 
   // MARK: Registration
@@ -152,7 +162,7 @@ public final class ModuleRegistry {
     let resources = ResourceBag()
     let context = ModuleContext(
       moduleID: id, resources: resources, events: events, surfaces: surfaces, inputTaps: inputTaps,
-      settings: settings, hotkeys: hotkeys, sampler: sampler
+      settings: settings, hotkeys: hotkeys, sampler: sampler, widgets: widgets
     )
     let module = entry.factory(context)
     live[id] = Live(module: module, resources: resources)

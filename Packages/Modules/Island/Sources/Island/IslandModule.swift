@@ -3,6 +3,7 @@
 
 import AppKit
 import EventKit
+import MediaKit
 import ModuleKit
 import SwiftUI
 
@@ -14,7 +15,10 @@ import SwiftUI
 public final class IslandModule: TsukumoModule {
   public nonisolated static let descriptor = ModuleDescriptor(
     id: "island",
-    nameKey: "Island",
+    nameKey: "Notch Island",
+    summaryKey: "Music, calendar and a shelf in the notch.",
+    guideKey: "Point at the notch, or click it, to open it. Swipe left with two fingers for its widgets.",
+    group: .islands,
     symbol: "capsule.tophalf.filled",
     tint: .indigo,
     energyClass: .zero
@@ -27,7 +31,9 @@ public final class IslandModule: TsukumoModule {
   let context: ModuleContext
   var panel: IslandPanelController?
   var lockMedia: LockMediaController?
-  private var media: (any MediaBackend)?
+  /// The AirDrop under way and the timer that ends its status (IslandModule+AirDrop).
+  var airDropSession: AirDropSession?
+  var airDropTimer: ResourceBag.Token?
   var activityToken: ResourceBag.Token?
   var lockTokens: [ResourceBag.Token] = []
   /// The screen is locked: when another activity ends, the closed lock returns.
@@ -41,10 +47,26 @@ public final class IslandModule: TsukumoModule {
   var brightnessRampToken: ResourceBag.Token?
   /// Level toward which the brightness is heading: repeated keys start from here.
   var brightnessTarget: Float?
-  private var isOpen = false
+  /// Open by hover, click or swipe (see `IslandModule+Widgets`).
+  var isOpen = false
+  var swipe = IslandSwipeRecognizer()
+  /// Pointer over the closed island in click mode.
+  private var isPeeking = false
+  /// The one retry of a hover held back by typing (`IslandModule+Hover.swift`).
+  var typingRetryToken: ResourceBag.Token?
+  /// An opening or a closing waiting for its delay (NotchNook's open delay).
+  var hoverDelayToken: ResourceBag.Token?
+  var prepareToken: ResourceBag.Token?
+  /// The music's stay in the closed notch after it paused (NotchNook's idle timeout).
+  var lingerToken: ResourceBag.Token?
+  var fullScreenToken: ResourceBag.Token?
   private var shelfMonitor: ShelfDragMonitor?
-  private var calendar: CalendarSource?
-  private var announcedEventID: String?
+  var calendar: CalendarSource?
+  var downloads: DownloadWatch?
+  /// The last finished download's card and file, for its "Show in Finder".
+  var finishedDownload: (alertID: UUID, url: URL)?
+  var pocket: PocketController?
+  var announcedEventID: String?
   var musicScript: MusicScriptBridge?
   var favoriteToken: ResourceBag.Token?
   private var artworkToken: ResourceBag.Token?
@@ -65,34 +87,24 @@ public final class IslandModule: TsukumoModule {
     let model = IslandModel()
     self.model = model
     let id = Self.descriptor.id
-    // The old boolean preference counts as the initial choice.
-    let legacyHover: Bool = context.settings.value(forKey: "expandOnHover", moduleID: id) ?? true
-    model.activation = context.settings.value(forKey: "activation", moduleID: id) ?? (legacyHover ? .hover : .click)
-    model.lyricsEnabled = context.settings.value(forKey: "lyricsEnabled", moduleID: id) ?? false
-    model.showCharging = context.settings.value(forKey: "showCharging", moduleID: id) ?? true
-    model.showTrackChanges = context.settings.value(forKey: "showTrackChanges", moduleID: id) ?? true
-    model.lockEnabled = context.settings.value(forKey: "lockEnabled", moduleID: id) ?? true
-    model.lockScreenEnabled = context.settings.value(forKey: "lockScreenEnabled", moduleID: id) ?? false
-    model.lockMediaEnabled = context.settings.value(forKey: "lockMediaEnabled", moduleID: id) ?? false
-    model.lockLyricsEnabled = context.settings.value(forKey: "lockLyricsEnabled", moduleID: id) ?? false
-    model.lockBackdropEnabled = context.settings.value(forKey: "lockBackdropEnabled", moduleID: id) ?? false
-    model.hudEnabled = context.settings.value(forKey: "hudEnabled", moduleID: id) ?? false
-    model.haloEnabled = context.settings.value(forKey: "haloEnabled", moduleID: id) ?? false
-    model.playbackIndicator = context.settings.value(forKey: "playbackIndicator", moduleID: id) ?? .waveform
-    model.shelfEnabled = context.settings.value(forKey: "shelfEnabled", moduleID: id) ?? true
-    model.shelf = Shelf.items(from: context.settings.value(forKey: "shelf", moduleID: id) ?? [])
-
+    loadPreferences(into: model)
+    observeWorkspace()
     let actions = IslandActions(
       tap: { [weak self] in self?.tapped() },
-      send: { [weak self] command in self?.media?.send(command) },
+      send: { command in MediaCenter.shared.send(command) },
       removeFromShelf: { [weak self] id in self?.removeFromShelf(id) },
-      airDropAll: { [weak self] in Shelf.airDrop(self?.model?.shelf.map(\.url) ?? []) },
+      airDropAll: { [weak self] in self?.sendWithAirDrop(self?.model?.shelf.map(\.url) ?? []) },
       seek: { [weak self] seconds in self?.seek(to: seconds) },
-      toggleFavorite: { [weak self] in self?.toggleFavorite() }
+      toggleFavorite: { [weak self] in self?.toggleFavorite() },
+      respond: { [weak self] alert, action in self?.respond(to: alert, with: action) },
+      showPage: { [weak self] index in self?.showPage(index) }
     )
+    registerWidgets(model: model, actions: actions)
+    startBoard(model: model)
     let panel = IslandPanelController(model: model, actions: actions, resources: context.resources)
     lockMedia = LockMediaController(model: model, actions: actions, resources: context.resources)
     panel.onHover = { [weak self] inside in self?.hoverChanged(inside) }
+    panel.onScroll = { [weak self] event in self?.scrolled(event) }
     self.panel = panel
     if model.shelfEnabled { startShelf() }
     context.resources.addObserver(NSApplication.didChangeScreenParametersNotification) { [weak self, weak panel] in
@@ -114,6 +126,9 @@ public final class IslandModule: TsukumoModule {
     model.calendarEnabled = context.settings.value(forKey: "calendarEnabled", moduleID: id) ?? false
     model.calendarAccess = CalendarSource.access
     if model.calendarEnabled { startCalendar() }
+    if model.downloadActivityEnabled { startDownloads() }
+    if model.pocketEnabled { startPocket() }
+    await listenForAlerts()
   }
 
   public func stop() async {
@@ -137,7 +152,6 @@ public final class IslandModule: TsukumoModule {
     lyricsQuery = nil
     lyricsFetchToken = nil
     lyricsTickToken = nil
-    media = nil
     panel?.close()  // the bag entry holds a weak reference: with `panel = nil` it would never fire
     panel = nil
     lockMedia?.close()
@@ -154,7 +168,7 @@ public final class IslandModule: TsukumoModule {
 
   public var health: ModuleHealth {
     get async {
-      MediaRemoteBridge.isAvailable ? .ok : .degraded("MRMediaRemoteSendCommand unavailable")
+      MediaCenter.systemCommandsAvailable ? .ok : .degraded("MRMediaRemoteSendCommand unavailable")
     }
   }
 }
@@ -162,11 +176,6 @@ public final class IslandModule: TsukumoModule {
 // MARK: - Preferences and optional sources
 
 extension IslandModule {
-
-  func setActivation(_ value: IslandActivation) {
-    model?.activation = value
-    try? context.settings.set(value, forKey: "activation", moduleID: Self.descriptor.id)
-  }
 
   func setHaloEnabled(_ value: Bool) {
     model?.haloEnabled = value
@@ -258,50 +267,6 @@ extension IslandModule {
   }
 
   static func trackKey(_ title: String, _ album: String) -> String { "\(title)\u{1F}\(album)" }
-
-  /// Turning on the calendar is the only point from which the access request starts.
-  func setCalendarEnabled(_ value: Bool) {
-    guard let model, model.calendarEnabled != value else { return }
-    model.calendarEnabled = value
-    try? context.settings.set(value, forKey: "calendarEnabled", moduleID: Self.descriptor.id)
-    guard value else {
-      calendar?.stop()
-      calendar = nil
-      model.nextEvent = nil
-      update()
-      return
-    }
-    guard CalendarSource.access == .notDetermined else {
-      startCalendar()
-      return
-    }
-    let task = Task { [weak self] in
-      _ = try? await EKEventStore().requestFullAccessToEvents()
-      guard !Task.isCancelled else { return }
-      self?.startCalendar()
-    }
-    context.resources.addTask(task)
-  }
-
-  private func startCalendar() {
-    guard let model, model.calendarEnabled else { return }
-    model.calendarAccess = CalendarSource.access
-    guard calendar == nil, model.calendarAccess == .granted else { return }
-    let source = CalendarSource(resources: context.resources) { [weak self] event in self?.eventChanged(event) }
-    calendar = source
-    source.start()
-  }
-
-  private func eventChanged(_ event: UpcomingEvent?) {
-    guard let model else { return }
-    model.nextEvent = event
-    update()
-    guard let event, event.id != announcedEventID,
-      let minutes = CalendarLogic.minutesUntilStart(of: event, now: Date())
-    else { return }
-    announcedEventID = event.id
-    show(.event(title: event.title, minutes: minutes), for: Self.eventActivityDuration)
-  }
 }
 
 // MARK: - Shelf
@@ -358,7 +323,7 @@ extension IslandModule {
     guard let model, let panel else { return false }
     let toAirDrop = IslandGeometry.isAirDropZone(point, in: panel.size)
     if toAirDrop {
-      Shelf.airDrop(urls)
+      sendWithAirDrop(urls)
     } else {
       model.shelf = Shelf.adding(urls, to: model.shelf)
       saveShelf()
@@ -367,14 +332,23 @@ extension IslandModule {
     return true
   }
 
-  private func removeFromShelf(_ id: UUID) {
+  private func registerWidgets(model: IslandModel, actions: IslandActions) {
+    IslandWidgets.register(model: model, actions: actions, context: context) { [weak self] urls in
+      guard let self, let model = self.model, !urls.isEmpty else { return }
+      model.shelf = Shelf.adding(urls, to: model.shelf)
+      saveShelf()
+      update()
+    }
+  }
+
+  func removeFromShelf(_ id: UUID) {
     guard let model else { return }
     model.shelf.removeAll { $0.id == id }
     saveShelf()
     update()
   }
 
-  private func saveShelf() {
+  func saveShelf() {
     guard let model else { return }
     try? context.settings.set(Shelf.bookmarks(for: model.shelf), forKey: "shelf", moduleID: Self.descriptor.id)
   }
@@ -386,11 +360,15 @@ extension IslandModule {
 
   private func hoverChanged(_ inside: Bool) {
     guard let model else { return }
+    isPeeking = inside && model.activation == .click
+    prepareForClick(isPeeking && !isOpen)
+    cancelTypingRetry()
+    cancelHoverDelay()
     if inside {
-      guard model.activation == .hover else { return }
-      isOpen = true
-    } else {
-      isOpen = false
+      if model.activation == .hover { afterHoverDelay(model.openDelay) { $0.openOnHover() } }
+    } else if model.board?.isBusy != true {
+      // Editing the widgets keeps the island open.
+      afterHoverDelay(isOpen ? model.closeDelay : 0) { $0.isOpen = false }
     }
     update()
   }
@@ -399,6 +377,7 @@ extension IslandModule {
     guard !isOpen else { return }
     isOpen = true
     update()
+    prepareForClick(false)
   }
 
   private func powerChanged() {
@@ -410,39 +389,21 @@ extension IslandModule {
     if new.isPluggedIn, !old.isPluggedIn, model.showCharging {
       show(.charging(percent: new.percent))
     }
+    announceBattery(from: old, to: new)
   }
 
-  /// Backend 1 (mediaremote-adapter) if the app contains it, otherwise backend 2.
-  /// If the adapter process dies, switch to backend 2 without retrying.
+  /// The Now Playing comes from the app's shared reader (`MediaCenter`): the adapter if
+  /// the app contains it, the notifications otherwise or after it dies. The subscription
+  /// lives in the module's bag, so turning the island off lets the reader stop.
   private func startMedia() {
     guard let model else { return }
-    if let payload = AdapterMediaBackend.Payload.inMainBundle() {
-      let adapter = AdapterMediaBackend(payload: payload) { [weak self] in self?.fallBackToNotifications() }
-      media = adapter
-      adapter.start(in: context.resources) { [weak self] playing in self?.mediaChanged(playing) }
-      // If startup failed the fallback has already set `canSendCommands`.
-      if media === adapter {
-        model.canSendCommands = adapter.canSendCommands
-        return
-      }
-    }
-    fallBackToNotifications()
-  }
-
-  private func fallBackToNotifications() {
-    guard let model, !(media is NotificationMediaBackend) else { return }
-    let backend = NotificationMediaBackend()
-    media = backend
-    model.canSendCommands = backend.canSendCommands
-    backend.start(in: context.resources) { [weak self] playing in self?.mediaChanged(playing) }
-    // The adapter is dead: what it showed is no longer reliable. Without this
-    // the track would stay "playing" until a notification arrives.
-    if model.media != nil { mediaChanged(nil) }
+    MediaCenter.shared.subscribe(in: context.resources) { [weak self] playing in self?.mediaChanged(playing) }
+    model.canSendCommands = MediaCenter.shared.canSendCommands
   }
 
   /// Seek in the track: the bar moves immediately, the confirmation comes from the backend.
   private func seek(to seconds: TimeInterval) {
-    guard let model, var current = model.media, media?.seek(to: seconds) == true else { return }
+    guard let model, var current = model.media, MediaCenter.shared.seek(to: seconds) else { return }
     current.position = seconds
     current.updatedAt = Date()
     model.media = current
@@ -450,13 +411,20 @@ extension IslandModule {
 
   private func mediaChanged(_ playing: NowPlaying?) {
     guard let model else { return }
+    model.canSendCommands = MediaCenter.shared.canSendCommands
     let previousTitle = model.media?.title
+    let wasPlaying = model.media?.isPlaying == true
     model.media = Self.withEstimatedPosition(playing, previous: model.media)
+    if playing?.isPlaying == true {
+      stopLinger()
+    } else if wasPlaying {
+      startLinger()
+    }
     updateArtwork(for: playing)
     if playing?.title != previousTitle { refreshFavorite() }
     updateLyrics()
     lockMedia?.refresh(locked: isScreenLocked)
-    if let playing, playing.isPlaying, playing.title != previousTitle, model.showTrackChanges {
+    if let playing, playing.isPlaying, playing.title != previousTitle, model.announcesTracks {
       show(.track(title: playing.title))
     } else {
       update()
@@ -466,8 +434,12 @@ extension IslandModule {
   func update() {
     guard let model else { return }
     alignRestingActivity()
+    if !isOpen { closePages() }
     let presentation = IslandGeometry.presentation(
-      isOpen: isOpen, activity: model.activity, hasNotch: model.notch.isPhysical, showsLyrics: model.showsLyrics
+      isOpen: isOpen, activity: model.activity, hasNotch: model.notch.isPhysical, showsLyrics: model.showsLyrics,
+      peeking: isPeeking, inlineHUD: model.hudStyle == .inline,
+      // Only the timed track change peeks: playing music rests as a `.track` activity too.
+      peeksTracks: model.trackChangePeeks && activityToken != nil
     )
     model.presentation = presentation
     panel?.apply(presentation)

@@ -14,6 +14,7 @@ struct MenuBarSettingsView: View {
   let order: MenuBarOrderModel?
   let surfaces: SurfaceManager
   @State private var filter = ""
+  @State private var watcher = MenuBarChangeWatcher()
 
   /// Apps whose name or bundle id contains the filter text.
   private func filtered(_ applications: [MenuBarApplication]) -> [MenuBarApplication] {
@@ -154,6 +155,14 @@ struct MenuBarSettingsView: View {
       await model?.refresh()
       await order?.refresh()
     }
+    // Icons moved or hidden by hand show up here without "Refresh list".
+    .onAppear {
+      watcher.start { [model, order] in
+        await model?.refresh()
+        await order?.refresh()
+      }
+    }
+    .onDisappear { watcher.stop() }
   }
 }
 

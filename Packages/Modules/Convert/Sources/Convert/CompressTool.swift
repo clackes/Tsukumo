@@ -131,22 +131,33 @@ enum ImageCompressor {
 
   /// Outcome of a compression written to disk.
   struct Outcome: Sendable {
-    let output: URL
+    /// Nil when nothing was written: the original was already as small.
+    let output: URL?
     let before: Int64
     let after: Int64
   }
 
-  /// Compresses and writes next to the original; returns the written file and the byte sizes of the original and the new one.
+  /// Whether a compressed copy is worth writing: smaller, or asked at a smaller size.
+  static func isWorthWriting(before: Int64, after: Int64, scale: CompressionScale) -> Bool {
+    scale != .original || after < before
+  }
+
+  /// Compresses and writes next to the original, unless the copy would not be smaller;
+  /// returns the written file and the byte sizes of the original and the new one.
   @discardableResult
   static func compress(_ url: URL, quality: Double, scale: CompressionScale) throws -> Outcome {
     let encoded = try encode(url, quality: quality, scale: scale)
+    let before = fileSize(url)
+    guard isWorthWriting(before: before, after: Int64(encoded.data.count), scale: scale) else {
+      return Outcome(output: nil, before: before, after: before)
+    }
     let output = OutputNamer.url(for: url, extension: encoded.fileExtension, suffix: "-compressed")
     do {
       try encoded.data.write(to: output, options: .atomic)
     } catch {
       throw ToolImageError.unwritable(output.lastPathComponent)
     }
-    return Outcome(output: output, before: fileSize(url), after: Int64(encoded.data.count))
+    return Outcome(output: output, before: before, after: Int64(encoded.data.count))
   }
 
   static func formatted(bytes: Int64) -> String {
@@ -181,6 +192,13 @@ struct CompressToolView: View {
         qualityRow
         scaleRow
         estimateBox
+        if case .sizes(let before, let after) = estimate,
+          !ImageCompressor.isWorthWriting(before: before, after: after, scale: settings.scale)
+        {
+          Text("The original is already smaller: no copy is made at this quality.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
         if context.files.count > 1 {
           Text("Settings apply to all \(context.files.count) files; the estimate is based on the first.")
             .font(.footnote)
@@ -292,7 +310,7 @@ struct CompressToolView: View {
         after += result.after
       }
       let saved = before - after
-      guard saved > 0 else { return String(localized: "Done: the files were already highly compressed") }
+      guard saved > 0 else { return String(localized: "Nothing saved: the files were already highly compressed") }
       return String(localized: "Saved \(ImageCompressor.formatted(bytes: saved))")
     }
   }

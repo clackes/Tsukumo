@@ -12,6 +12,8 @@ public enum IslandPlaybackIndicator: String, Codable, Sendable, CaseIterable {
   case bars
   /// The still symbol: no animation.
   case still
+  /// A picture of the user's own, a GIF playing while the music plays (NotchNook's).
+  case picture
 }
 
 /// Bars animated by Core Animation (DESIGN.md §5.1, §5.2).
@@ -120,11 +122,12 @@ final class IslandBarsView: NSView {
     for run in glyph.columns {
       let bar = CALayer()
       bar.contents = glyph.image
-      bar.contentsScale = scale
+      bar.contentsScale = glyph.density
       bar.contentsRect = CGRect(
         x: CGFloat(run.lowerBound) / pixelWidth, y: 0, width: CGFloat(run.count) / pixelWidth, height: 1)
       bar.frame = CGRect(
-        x: CGFloat(run.lowerBound) / scale, y: 0, width: CGFloat(run.count) / scale, height: glyph.size.height)
+        x: CGFloat(run.lowerBound) / glyph.density, y: 0, width: CGFloat(run.count) / glyph.density,
+        height: glyph.size.height)
       bar.actions = ["opacity": NSNull()]
       layer?.addSublayer(bar)
       bars.append(bar)
@@ -255,6 +258,8 @@ enum BarsMath {
 struct WaveformGlyph {
   let image: CGImage
   let size: CGSize
+  /// Pixels per point the image was drawn at: at least 2, whatever the screen.
+  let density: CGFloat
   /// Pixel columns of each bar, from left to right.
   let columns: [Range<Int>]
 
@@ -267,8 +272,10 @@ struct WaveformGlyph {
         .withSymbolConfiguration(configuration)
     else { return nil }
     let size = symbol.size
-    let width = Int((size.width * scale).rounded(.up))
-    let height = Int((size.height * scale).rounded(.up))
+    // At 1x antialiasing fills the gaps between the bars, which then merge into one.
+    let density = max(scale, 2)
+    let width = Int((size.width * density).rounded(.up))
+    let height = Int((size.height * density).rounded(.up))
     guard width > 0, height > 0,
       let context = CGContext(
         data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
@@ -284,7 +291,7 @@ struct WaveformGlyph {
     let inked = (0..<width).map { column in
       (0..<height).contains { row in pixels[(row * width + column) * 4 + 3] > 24 }
     }
-    return WaveformGlyph(image: image, size: size, columns: runs(of: inked))
+    return WaveformGlyph(image: image, size: size, density: density, columns: runs(of: inked))
   }
 
   /// Groups of inked columns separated by empty columns.

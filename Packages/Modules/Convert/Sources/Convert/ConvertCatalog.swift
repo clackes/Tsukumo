@@ -10,8 +10,16 @@ import UniformTypeIdentifiers
 enum FileKind: Sendable, Equatable {
   case image, pdf, audio, video
 
+  /// Matroska has no type of its own on a Mac without an app that declares it.
+  private static let untypedVideos: Set<String> = ["mkv"]
+
   init?(_ url: URL) {
-    guard let type = UTType(filenameExtension: url.pathExtension.lowercased()) else { return nil }
+    let ext = url.pathExtension.lowercased()
+    if Self.untypedVideos.contains(ext) {
+      self = .video
+      return
+    }
+    guard let type = UTType(filenameExtension: ext) else { return nil }
     if type.conforms(to: .pdf) {
       self = .pdf
     } else if type.conforms(to: .image) {
@@ -99,6 +107,21 @@ enum OutputFormat: String, CaseIterable, Sendable, Identifiable {
     case .webm: .webm
     case .mkv: .mkv
     case .gifAnimation: .gif
+    default: nil
+    }
+  }
+
+  /// Containers AVFoundation cannot open: ffmpeg reads them, whatever the output.
+  static let ffmpegOnlySources: Set<String> = ["webm", "mkv"]
+
+  /// ffmpeg helper preset to write this format from `source`; `nil` if system APIs do it.
+  func ffmpegPreset(from source: URL) -> FFmpegPreset? {
+    if let ffmpegPreset { return ffmpegPreset }
+    guard Self.ffmpegOnlySources.contains(source.pathExtension.lowercased()) else { return nil }
+    return switch self {
+    case .mp4: .mp4
+    case .mov: .mov
+    case .m4a: .m4a
     default: nil
     }
   }
@@ -221,8 +244,19 @@ enum ConvertCatalog {
     let types = urls.compactMap { UTType(filenameExtension: $0.pathExtension.lowercased()) }
     let sources = Set(types.map(\.identifier))
     return candidates.filter {
-      !(sources.count == 1 && sources.contains($0.type.identifier)) && (ffmpeg || $0.ffmpegPreset == nil)
+      !(sources.count == 1 && isType(of: $0, in: sources)) && (ffmpeg || !needsFFmpeg($0, from: urls))
     }
+  }
+
+  /// By the type written and by the extension's own: an `.m4a` file is `com.apple.m4a-audio`,
+  /// not the `public.mpeg-4-audio` it is written as.
+  private static func isType(of format: OutputFormat, in sources: Set<String>) -> Bool {
+    sources.contains(format.type.identifier)
+      || UTType(filenameExtension: format.fileExtension).map { sources.contains($0.identifier) } ?? false
+  }
+
+  private static func needsFFmpeg(_ format: OutputFormat, from urls: [URL]) -> Bool {
+    urls.contains { format.ffmpegPreset(from: $0) != nil }
   }
 
   static func tools(for urls: [URL]) -> [ConvertTool] {

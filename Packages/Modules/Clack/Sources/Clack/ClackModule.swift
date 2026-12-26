@@ -24,6 +24,8 @@ public final class ClackModel {
   public fileprivate(set) var packError: String?
   public fileprivate(set) var volume: Double = 0.6
   public fileprivate(set) var playsKeyUp = true
+  /// Paused by the user: no keyboard tap and no sound until resumed.
+  public fileprivate(set) var isPaused = false
   /// `true` if the system has not granted the tap (permission not yet effective).
   public fileprivate(set) var tapUnavailable = false
 }
@@ -35,6 +37,9 @@ public final class ClackModule: TsukumoModule {
   public nonisolated static let descriptor = ModuleDescriptor(
     id: "clack",
     nameKey: "Keyboard Sounds",
+    summaryKey: "Mechanical keyboard sounds while you type.",
+    guideKey: "Every key you press plays a sound. Password fields stay silent.",
+    group: .typing,
     symbol: "keyboard.fill",
     tint: .orange,
     permissions: [.inputMonitoring],
@@ -48,6 +53,7 @@ public final class ClackModule: TsukumoModule {
   private let context: ModuleContext
   private var engine: ClackEngine?
   private var idleTimer: ResourceBag.Token?
+  private var keyTap: ResourceBag.Token?
 
   public init(context: ModuleContext) {
     self.context = context
@@ -59,6 +65,7 @@ public final class ClackModule: TsukumoModule {
     model.pack = context.settings.value(forKey: "pack", moduleID: id) ?? .linear
     model.volume = context.settings.value(forKey: "volume", moduleID: id) ?? 0.6
     model.playsKeyUp = context.settings.value(forKey: "playsKeyUp", moduleID: id) ?? true
+    model.isPaused = context.settings.value(forKey: "paused", moduleID: id) ?? false
     model.customSoundName = context.settings.value(forKey: "customSoundName", moduleID: id)
     if model.customSoundName != nil, !FileManager.default.fileExists(atPath: Self.customSoundURL.path) {
       model.customSoundName = nil
@@ -84,27 +91,50 @@ public final class ClackModule: TsukumoModule {
       engine?.configurationChanged()
     }
 
-    let mask = CGEventMask(1) << CGEventType.keyDown.rawValue | CGEventMask(1) << CGEventType.keyUp.rawValue
+    registerWidget(model: model)
+    guard !model.isPaused else { return }
     do {
-      let subscription = try context.inputTaps.subscribe(.listen, mask: mask) { [engine] type, event in
-        // Auto-repeat from a held key does not play.
-        if type == .keyDown, event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return event }
-        engine.keyEvent(
-          keyCode: UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode)),
-          isDown: type == .keyDown,
-          timestamp: event.timestamp
-        )
-        return event
-      }
-      context.resources.addInputTap(subscription)
+      try listenToKeys()
     } catch {
       model.tapUnavailable = true
       throw error
     }
   }
 
+  /// Subscribes to the shared listen tap. While paused there is no subscription,
+  /// so a paused Clack costs what a module that is off costs.
+  private func listenToKeys() throws {
+    guard keyTap == nil, let engine else { return }
+    let mask = CGEventMask(1) << CGEventType.keyDown.rawValue | CGEventMask(1) << CGEventType.keyUp.rawValue
+    let subscription = try context.inputTaps.subscribe(.listen, mask: mask) { [engine] type, event in
+      // Auto-repeat from a held key does not play.
+      if type == .keyDown, event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return event }
+      engine.keyEvent(
+        keyCode: UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode)),
+        isDown: type == .keyDown,
+        timestamp: event.timestamp
+      )
+      return event
+    }
+    keyTap = context.resources.addInputTap(subscription)
+  }
+
+  private func registerWidget(model: ClackModel) {
+    let toggle: @MainActor () -> Void = { [weak self] in
+      guard let self, let model = self.model else { return }
+      self.setPaused(!model.isPaused)
+    }
+    context.widgets.register(
+      WidgetDescriptor(
+        id: "clack.sounds", nameKey: "Keyboard Sounds", symbol: "keyboard.fill", sizes: [.small, .wide],
+        moduleID: Self.descriptor.id),
+      in: context.resources
+    ) { ClackWidget(size: $0, model: model, toggle: toggle) }
+  }
+
   public func stop() async {
     idleTimer = nil
+    keyTap = nil
     engine = nil
     model = nil
   }
@@ -206,6 +236,26 @@ public final class ClackModule: TsukumoModule {
     setUsesCustomSound(true)
   }
 
+  /// Pauses or resumes the sounds; the choice survives a restart.
+  func setPaused(_ paused: Bool) {
+    guard let model, model.isPaused != paused else { return }
+    if paused {
+      if let keyTap { context.resources.cancel(keyTap) }
+      keyTap = nil
+      engine?.pauseIfIdle(after: 0)
+    } else {
+      do {
+        try listenToKeys()
+        model.tapUnavailable = false
+      } catch {
+        model.tapUnavailable = true
+        return
+      }
+    }
+    model.isPaused = paused
+    try? context.settings.set(paused, forKey: "paused", moduleID: Self.descriptor.id)
+  }
+
   func setVolume(_ volume: Double) {
     model?.volume = min(1, max(0, volume))
     try? context.settings.set(model?.volume, forKey: "volume", moduleID: Self.descriptor.id)
@@ -300,6 +350,15 @@ struct ClackSettingsView: View {
   var body: some View {
     Form {
       Section("Key Sounds") {
+        Toggle(
+          "Pause the sounds",
+          isOn: Binding(get: { model?.isPaused ?? false }, set: { module.setPaused($0) })
+        )
+        if model?.tapUnavailable == true {
+          Text("Tsukumo can't hear the keyboard yet: allow Input Monitoring in System Settings.")
+            .font(.caption)
+            .foregroundStyle(.red)
+        }
         Picker(
           "Switch type",
           selection: selection
@@ -359,7 +418,8 @@ struct ClackSettingsView: View {
           "A custom sound is trimmed to a second and a half. "
             + "A Mechvibes pack plays a different sound for each key, on key press only. "
             + "The sound mutes itself in password fields. "
-            + "After 15 seconds without keystrokes the audio pauses to save energy."
+            + "After 15 seconds without keystrokes the audio pauses to save energy. "
+            + "While the sounds are paused Tsukumo stops listening to the keyboard."
         )
         .foregroundStyle(.secondary)
       }

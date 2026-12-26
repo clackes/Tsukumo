@@ -3,6 +3,7 @@
 
 import AppKit
 import Foundation
+import MediaKit
 import SwiftUI
 import Testing
 

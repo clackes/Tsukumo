@@ -21,6 +21,13 @@ struct PrivateBridgesTests {
     #expect(DisplayServicesBridge.shared.isAvailable)
   }
 
+  @Test("CoreDock has the auto-hide calls (read only here)")
+  func coreDockAvailable() {
+    #expect(CoreDockBridge.shared.isAvailable)
+    #expect(CoreDockBridge.isAvailable)
+    #expect(CoreDockBridge.isAutoHideEnabled != nil)
+  }
+
   @Test("a nonexistent path does not crash")
   func missingFramework() {
     let handle = FrameworkHandle(path: "/does/not/exist.framework/Nope")

@@ -35,6 +35,11 @@ enum MonitorFormat {
     "\(gigabytes(used)) / \(gigabytes(total)) GB"
   }
 
+  /// "12.3 GB", "840 MB": decimal units, as the Finder counts them.
+  static func total(_ value: UInt64) -> String {
+    Int64(clamping: value).formatted(.byteCount(style: .decimal))
+  }
+
   /// "11.2 GB".
   static func bytes(_ value: UInt64) -> String {
     "\(gigabytes(value)) GB"
@@ -81,8 +86,46 @@ enum MonitorFormat {
     ].compactMap { $0 }
   }
 
+  /// "10.9 W"; `signed` adds the sign ("+35.4 W", "-8.2 W"). One decimal below 100 W;
+  /// under 0.05 W it is zero, never "-0.0 W".
+  static func watts(_ value: Double, signed: Bool = false, locale: Locale = .current) -> String {
+    let value = abs(value) < 0.05 ? 0 : value
+    let digits = abs(value) < 99.95 ? 1 : 0
+    var style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(digits)).grouping(.never)
+      .locale(locale)
+    if signed { style = style.sign(strategy: .always(includingZero: false)) }
+    return "\(value.formatted(style)) W"
+  }
+
+  /// GPU, the Mac's draw and the battery's flow, in this order; empty if there is nothing.
+  static func powerEntries(_ reading: PowerReading?, locale: Locale = .current) -> [PowerEntry] {
+    guard let reading else { return [] }
+    let gpu = reading.gpuPercent.map {
+      PowerEntry(kind: .gpu, label: "GPU", symbol: "squareshape.split.3x3", value: "\(Int($0.rounded()))%")
+    }
+    let mac = reading.systemWatts.map {
+      PowerEntry(kind: .mac, label: "Mac", symbol: "laptopcomputer", value: watts($0, locale: locale))
+    }
+    let battery = reading.batteryWatts.map {
+      PowerEntry(
+        kind: .battery, label: String(localized: "Batt."),
+        symbol: $0 >= 0.05 ? "battery.100percent.bolt" : "battery.75percent",
+        value: watts($0, signed: true, locale: locale))
+    }
+    return [gpu, mac, battery].compactMap { $0 }
+  }
+
   /// A single compact line: "CPU 34° · Batt. 23° · SSD 29°".
   static func temperatureParts(_ reading: TemperatureReading?) -> [String] {
     temperatureEntries(reading).map { "\($0.label) \(Int($0.value.rounded()))°" }
   }
+}
+
+/// One chip of the popover's GPU and power section.
+struct PowerEntry: Equatable {
+  enum Kind: Hashable { case gpu, mac, battery }
+  let kind: Kind
+  let label: String
+  let symbol: String
+  let value: String
 }

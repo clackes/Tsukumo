@@ -108,6 +108,7 @@ final class ConverterJob: NSObject, ConverterXPC, @unchecked Sendable {
       }
     }
 
+    _ = ConverterJob.started
     ConverterJob.counter.withLock { ConverterJob.running += 1 }
     // The lock stays held between the `cancelRequested` check, the launch and
     // the assignment: a `cancel()` in between waits and then finds the process.
@@ -153,12 +154,14 @@ final class ConverterJob: NSObject, ConverterXPC, @unchecked Sendable {
   /// Jobs in progress across the whole helper.
   nonisolated(unsafe) static var running = 0
   static let counter = NSLock()
+  static let started = DispatchTime.now()
 
   /// "XPC only during the job" (DESIGN.md §5.1): 5 s after the last job the helper
-  /// exits; launchd restarts it on the next request.
+  /// exits; launchd restarts it on the next request. Never within 11 s of its start: launchd
+  /// waits for ten between two starts, and the next conversion would wait with it.
   static func exitWhenIdle() {
     counter.withLock { running -= 1 }
-    DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) {
+    DispatchQueue.global(qos: .utility).asyncAfter(deadline: max(.now() + 5, started + 11)) {
       if counter.withLock({ running }) == 0 { exit(0) }
     }
   }

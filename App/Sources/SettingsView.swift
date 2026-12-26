@@ -20,10 +20,12 @@ struct SettingsView: View {
       List(selection: selection) {
         Label("General", systemImage: "gearshape")
           .tag(Page.general)
-        Section("Modules") {
-          ForEach(model.registry.entries, id: \.descriptor.id) { entry in
-            ModuleRow(model: model, descriptor: entry.descriptor)
-              .tag(Page.module(entry.descriptor.id))
+        ForEach(ModuleGroup.sections(of: model.registry.entries), id: \.group) { section in
+          Section(LocalizedStringKey(section.group.titleKey)) {
+            ForEach(section.entries, id: \.descriptor.id) { entry in
+              ModuleRow(model: model, descriptor: entry.descriptor)
+                .tag(Page.module(entry.descriptor.id))
+            }
           }
         }
       }
@@ -65,6 +67,7 @@ private struct ModuleRow: View {
 
 private struct GeneralPage: View {
   let model: AppModel
+  @State private var confirmsUninstall = false
   private static let sponsorsURL = URL(string: "https://github.com/sponsors/clackes")
 
   var body: some View {
@@ -143,9 +146,25 @@ private struct GeneralPage: View {
       } header: {
         Text("Support the Project")
       } footer: {
-        Text("Tsukumo is free, with no paywall. The link opens in your browser; the app makes no network requests.")
+        Text("Tsukumo is free, with no paywall. The link opens in your browser.")
       }
       EnergySection()
+      Section {
+        Button("Uninstall Tsukumo…", role: .destructive) { confirmsUninstall = true }
+          .confirmationDialog(
+            "Uninstall Tsukumo?", isPresented: $confirmsUninstall, titleVisibility: .visible
+          ) {
+            Button("Uninstall", role: .destructive) { Task { await model.uninstall() } }
+          } message: {
+            Text(
+              """
+              Menu bar icons, ⌘⇥ and every system setting go back to how they were before \
+              Tsukumo. Preferences and data are deleted and the app moves to the Trash.
+              """)
+          }
+      } footer: {
+        Text("Dragging the app to the Trash after quitting it also leaves the system as it was.")
+      }
     }
     .formStyle(.grouped)
     .navigationTitle(Text("General"))
@@ -243,6 +262,8 @@ private struct ModulePage: View {
             Text("Show in the menu bar")
           }
         }
+      } footer: {
+        if !descriptor.guideKey.isEmpty { Text(LocalizedStringKey(descriptor.guideKey)) }
       }
 
       Section {

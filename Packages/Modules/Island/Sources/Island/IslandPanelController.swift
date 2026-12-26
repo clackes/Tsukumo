@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import AppKit
+import DesignSystem
 import ModuleKit
 import QuartzCore
 import SwiftUI
@@ -14,9 +15,12 @@ final class IslandContainerView: NSView {
   var onDragMove: ((CGPoint?) -> Void)?
   var onDrop: (([URL], CGPoint) -> Bool)?
 
+  /// One area for good: `.inVisibleRect` keeps it as big as the view. Replaced at every
+  /// frame of a morph, it could report the pointer gone while it was still there, and
+  /// the island that a click had just opened closed again.
   override func updateTrackingAreas() {
     super.updateTrackingAreas()
-    for area in trackingAreas { removeTrackingArea(area) }
+    guard trackingAreas.isEmpty else { return }
     addTrackingArea(
       NSTrackingArea(
         rect: .zero,
@@ -59,113 +63,30 @@ final class IslandContainerView: NSView {
   }
 }
 
-/// Pure blur of what is behind, with no tint or reflections.
-///
-/// `NSVisualEffectView` always adds color and saturation to the material; here
-/// the bare blur is needed, which Core Animation offers only with private classes
-/// (`CABackdropLayer` and `CAFilter`). If they are missing the view stays empty: the island
-/// works the same, without the glow.
-final class HaloBlurView: NSView {
-  private let maskLayer = CALayer()
-  private let margin: CGFloat
-
-  /// `margin` is the width of the fade around the island; `radius` the radius of its corners.
-  init(frame: CGRect, margin: CGFloat, radius: CGFloat) {
-    self.margin = margin
-    super.init(frame: frame)
-    guard let backdrop = Self.makeBackdrop(radius: 16) else { return }
-    layer = backdrop
-    wantsLayer = true
-    let scale: CGFloat = 2
-    let inset = margin + radius
-    let side = inset * 2 + 2
-    maskLayer.contents = Self.makeMask(side: side, margin: margin, radius: radius, scale: scale)
-    // Nine parts: corners and faded edges stay as drawn, the center stretches.
-    let unit = inset / side
-    maskLayer.contentsCenter = CGRect(x: unit, y: unit, width: 1 - unit * 2, height: 1 - unit * 2)
-    maskLayer.contentsScale = scale
-    backdrop.mask = maskLayer
-    fitMask()
-  }
-
-  @available(*, unavailable)
-  required init?(coder: NSCoder) { nil }
-
-  /// To call on every window frame change: a view hosting its
-  /// own layer does not receive `layout()`, so the mask does not adapt by itself.
-  func fitMask() {
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    // The mask protrudes above the window by a margin: the top fade
-    // stays off screen and the blur is full up to the top edge.
-    // On the sides the fillet is removed: the solid part of the mask coincides with the
-    // island's body, so the fade is equally wide on the sides and bottom.
-    let shoulder = IslandGeometry.shoulderRadius
-    maskLayer.frame = CGRect(
-      x: shoulder, y: 0, width: max(bounds.width - shoulder * 2, 0), height: bounds.height + margin
-    )
-    CATransaction.commit()
-  }
-
-  /// Solid rounded rectangle fading to zero within `margin`, without steps.
-  private static func makeMask(side: CGFloat, margin: CGFloat, radius: CGFloat, scale: CGFloat) -> CGImage? {
-    let pixels = Int((side * scale).rounded())
-    guard
-      let context = CGContext(
-        data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
-        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-      )
-    else { return nil }
-    context.scaleBy(x: scale, y: scale)
-    let body = CGRect(x: margin, y: margin, width: side - margin * 2, height: side - margin * 2)
-    let path = CGPath(roundedRect: body, cornerWidth: radius, cornerHeight: radius, transform: nil)
-    let black = CGColor(gray: 0, alpha: 1)
-    context.setFillColor(black)
-    // Three glows of increasing extent: full near the island, then a long tail
-    // that reaches zero before the window's edge, so no cut is visible.
-    for blur in [margin * 0.25, margin * 0.5, margin * 0.8] {
-      context.setShadow(offset: .zero, blur: blur * scale, color: black)
-      context.addPath(path)
-      context.fillPath()
-    }
-    return context.makeImage()
-  }
-
-  private static func makeBackdrop(radius: CGFloat) -> CALayer? {
-    let makeFilter = NSSelectorFromString("filterWithType:")
-    guard let layerClass = NSClassFromString("CABackdropLayer") as? CALayer.Type,
-      let filterClass = NSClassFromString("CAFilter") as? NSObject.Type,
-      filterClass.responds(to: makeFilter),
-      let filter = filterClass.perform(makeFilter, with: "gaussianBlur")?.takeUnretainedValue() as? NSObject
-    else { return nil }
-    let layer = layerClass.init()
-    guard layer.responds(to: NSSelectorFromString("setWindowServerAware:")) else { return nil }
-    filter.setValue(radius, forKey: "inputRadius")
-    layer.filters = [filter]
-    // Without this the layer blurs only our window's content, that is nothing.
-    layer.setValue(true, forKey: "windowServerAware")
-    return layer
-  }
-}
-
 /// Buttons must respond to the first click even if the app is not active.
 final class IslandHostingView<Content: View>: NSHostingView<Content> {
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-/// Owns the island's panel and moves its frame together with the shape:
-/// the frame is never larger than the visible shape, so clicks on the menu bar
-/// items next to the notch are not intercepted (§2.1.1).
+/// Owns the island's panel. At rest its frame is that of the visible shape, so clicks on
+/// the menu bar items next to the notch are not intercepted (§2.1.1). While the shape moves
+/// the window stands still, as large as the movement needs, and the shape changes inside it:
+/// a window resized at every frame is laid out twice and loses frames.
 @MainActor
 final class IslandPanelController: NSObject {
   private struct Morph {
     let from: CGRect
     let target: CGRect
-    let start: CFTimeInterval
+    /// Time spent moving, not the clock's: it starts with the first frame, after the open
+    /// island is built, and a late frame moves on by two at most instead of jumping.
+    var elapsed: CFTimeInterval = 0
+    var lastFrame: CFTimeInterval?
     /// Opening and closing both bounce; closing is shorter and more damped.
     let opening: Bool
+    /// The chosen animation speed's stretch (IslandAnimationSpeed.swift).
+    var scale = 1.0
 
-    var duration: CFTimeInterval { opening ? 0.66 : 0.5 }
+    var duration: CFTimeInterval { (opening ? 0.66 : 0.5) * scale }
     var damping: Double { opening ? IslandGeometry.openingDamping : IslandGeometry.closingDamping }
   }
 
@@ -181,7 +102,11 @@ final class IslandPanelController: NSObject {
   private let model: IslandModel
   private let resources: ResourceBag
   private let container = IslandContainerView()
-  private var panel: NSPanel?
+  private let tap: @MainActor () -> Void
+  private let hosting: NSView
+  private(set) var panel: NSPanel?
+  /// Frame of the visible shape on screen.
+  private var shape: CGRect = .zero
   private var screenFrame: CGRect = .zero
   private var scale: CGFloat = 2
   private var presentation: IslandPresentation = .collapsed
@@ -193,6 +118,9 @@ final class IslandPanelController: NSObject {
     get { container.onHover }
     set { container.onHover = newValue }
   }
+
+  /// Scroll events over the panel, for the two-finger swipes.
+  var onScroll: ((NSEvent) -> Void)?
 
   var onDragMove: ((CGPoint?) -> Void)? {
     get { container.onDragMove }
@@ -213,25 +141,20 @@ final class IslandPanelController: NSObject {
   }
 
   /// Current size of the panel, to place the drop zones.
-  var size: CGSize { container.bounds.size }
+  var size: CGSize { shape.size }
 
-  /// Current frame on screen; `nil` if the panel does not exist.
-  var frame: CGRect? { panel?.frame }
+  /// Current frame of the shape on screen; `nil` if the panel does not exist.
+  var frame: CGRect? { panel == nil ? nil : shape }
 
   init(model: IslandModel, actions: IslandActions, resources: ResourceBag) {
     self.model = model
     self.resources = resources
-    super.init()
+    tap = actions.tap
     let hosting = IslandHostingView(rootView: IslandView(model: model, actions: actions))
     hosting.sizingOptions = []
-    hosting.translatesAutoresizingMaskIntoConstraints = false
+    self.hosting = hosting
+    super.init()
     container.addSubview(hosting)
-    NSLayoutConstraint.activate([
-      hosting.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-      hosting.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-      hosting.topAnchor.constraint(equalTo: container.topAnchor),
-      hosting.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-    ])
     relayout()
     resources.add(.window) { [weak self] in self?.close() }
   }
@@ -253,7 +176,7 @@ final class IslandPanelController: NSObject {
     )
     screenFrame = screen.frame
     scale = screen.backingScaleFactor
-    model.notch = notch
+    model.notch = model.sizeOffsets.closedNotch(notch)
     model.screenFrame = screen.frame
 
     let panel = panel ?? makePanel()
@@ -267,7 +190,7 @@ final class IslandPanelController: NSObject {
   func apply(_ new: IslandPresentation) {
     guard let panel else { return }
     let target = targetFrame(for: new)
-    let goal = morph?.target ?? panel.frame
+    let goal = morph?.target ?? shape
     // AppKit rounds the window frame to whole points (265.5 becomes 266):
     // a difference under one point is not a shape change and must not start
     // a morph, which for half a second would make the panel transparent to clicks
@@ -275,7 +198,13 @@ final class IslandPanelController: NSObject {
     guard new != presentation || !IslandGeometry.isSameFrame(target, goal) else { return }
     let shrinking = IslandGeometry.isShrinking(from: goal, to: target)
     presentation = new
-    if !model.notch.isPhysical, new != .collapsed { panel.orderFrontRegardless() }
+    if !model.notch.isPhysical, new != .collapsed, !isSuppressed { panel.orderFrontRegardless() }
+    // Closing, it gives the keyboard back to the app in use: only leaving the screen does.
+    (panel as? IslandPanel)?.takesKeyboard = new == .expanded
+    if new != .expanded, panel.isKeyWindow {
+      panel.orderOut(nil)
+      panel.orderFrontRegardless()
+    }
 
     guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
       stopMorph()
@@ -287,18 +216,23 @@ final class IslandPanelController: NSObject {
     // collapse is interrupted by a reopening the panel starts receiving them again immediately.
     // Never during a drag: the panel would stop being the destination.
     panel.ignoresMouseEvents = shrinking && !model.isDragging
-    morph = Morph(from: panel.frame, target: target, start: CACurrentMediaTime(), opening: !shrinking)
+    let morph = Morph(
+      from: shape, target: target, opening: !shrinking,
+      scale: model.animationSpeed.factor)
+    self.morph = morph
+    place(shape, in: IslandGeometry.stage(from: shape, to: target, damping: morph.damping), display: false)
     startLink()
   }
 
   private func targetFrame(for presentation: IslandPresentation) -> CGRect {
     IslandGeometry.frame(
-      for: presentation, notch: model.notch.rect, screenFrame: screenFrame, extraHeight: model.extraHeight
+      for: presentation, notch: model.notch.rect, screenFrame: screenFrame, extraHeight: model.extraHeight,
+      offsets: model.sizeOffsets
     )
   }
 
   private func makePanel() -> NSPanel {
-    let panel = NSPanel(
+    let panel = IslandPanel(
       contentRect: model.notch.rect,
       styleMask: [.borderless, .nonactivatingPanel],
       backing: .buffered,
@@ -311,15 +245,30 @@ final class IslandPanelController: NSObject {
     panel.isReleasedWhenClosed = false
     panel.hidesOnDeactivate = false
     panel.isMovable = false
+    panel.becomesKeyOnlyIfNeeded = true
     panel.collectionBehavior = IslandPanelController.spaceBehavior
     panel.contentView = container
+    panel.onScroll = { [weak self] event in self?.onScroll?(event) }
+    panel.onPress = { [weak self] in self?.pressed() }
     return panel
+  }
+
+  /// The closed island opens as it is pressed, without waiting for SwiftUI to recognise
+  /// a tap in a shape that is still changing. A card's buttons keep their own clicks.
+  private func pressed() {
+    guard presentation != .expanded, presentation != .alertCard else { return }
+    tap()
+  }
+
+  /// Out of sight while a full-screen app is in front, when the island is set to hide there.
+  var isSuppressed = false {
+    didSet { if isSuppressed != oldValue { updateVisibility() } }
   }
 
   /// Without a notch the panel exists on screen only while it shows something (§2.1.1, point 5).
   private func updateVisibility() {
     guard let panel else { return }
-    if model.notch.isPhysical || presentation != .collapsed {
+    if !isSuppressed, model.notch.isPhysical || presentation != .collapsed {
       panel.orderFrontRegardless()
     } else {
       panel.orderOut(nil)
@@ -337,16 +286,22 @@ final class IslandPanelController: NSObject {
 
   // MARK: Frame and glow
 
-  /// The only point where the panel changes frame: the glow always follows it.
-  private func place(_ frame: CGRect, display: Bool) {
-    panel?.setFrame(frame, display: display)
-    updateHalo(around: frame)
+  /// The only point where the shape changes frame: the glow always follows it. The window
+  /// is `stage` while the shape moves, and the shape itself at rest.
+  private func place(_ shape: CGRect, in stage: CGRect? = nil, display: Bool) {
+    guard let panel else { return }
+    let stage = stage ?? shape
+    if panel.frame != stage { panel.setFrame(stage, display: display) }
+    // The window may be rounded to whole points: at rest the shape fills it.
+    self.shape = stage == shape ? panel.frame : shape
+    hosting.frame = self.shape.offsetBy(dx: -panel.frame.minX, dy: -panel.frame.minY)
+    updateHalo(around: self.shape, in: panel.frame)
   }
 
   /// Blurred glow around the open island. It is a separate window that ignores
   /// the mouse: the panel stays tight to the shape (§2.1.1) and clicks around it
   /// pass to whatever is underneath. It exists on screen only while the island is open.
-  private func updateHalo(around frame: CGRect) {
+  private func updateHalo(around frame: CGRect, in stage: CGRect) {
     let openness = IslandGeometry.haloOpacity(height: frame.height, notchHeight: model.notch.rect.height)
     let wanted =
       model.haloEnabled && openness > 0.01 && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
@@ -356,8 +311,10 @@ final class IslandPanelController: NSObject {
     }
     let halo = halo ?? makeHalo()
     self.halo = halo
-    halo.setFrame(IslandGeometry.haloFrame(around: frame), display: false)
-    haloBlur?.fitMask()
+    let area = IslandGeometry.haloFrame(around: stage)
+    if halo.frame != area { halo.setFrame(area, display: false) }
+    haloBlur?.draw(radius: model.look.corners)
+    haloBlur?.fitMask(to: IslandGeometry.haloFrame(around: frame).offsetBy(dx: -area.minX, dy: -area.minY))
     halo.alphaValue = openness
     if !halo.isVisible { halo.order(.below, relativeTo: panel.windowNumber) }
   }
@@ -377,8 +334,8 @@ final class IslandPanelController: NSObject {
 
   /// Reapplies the glow after a preference change.
   func refreshHalo() {
-    guard let frame = panel?.frame else { return }
-    updateHalo(around: frame)
+    guard let panel else { return }
+    updateHalo(around: shape, in: panel.frame)
   }
 
   private func makeHalo() -> NSPanel {
@@ -401,7 +358,7 @@ final class IslandPanelController: NSObject {
 
     let blur = HaloBlurView(
       frame: CGRect(origin: .zero, size: size), margin: IslandGeometry.haloMargin,
-      radius: IslandGeometry.expandedCornerRadius
+      radius: model.look.corners
     )
     blur.autoresizingMask = [.width, .height]
     halo.contentView = blur
@@ -412,11 +369,13 @@ final class IslandPanelController: NSObject {
 
   // MARK: Morph
 
+  private static let longestStep: CFTimeInterval = 1.0 / 30
+
   /// The display link lives only during the animation (DESIGN.md §5.2, rule 4).
   private func startLink() {
     guard link == nil else { return }
     let link = container.displayLink(target: self, selector: #selector(step(_:)))
-    link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+    link.preferredFrameRateRange = MotionRate.range(for: container)
     link.add(to: .main, forMode: .common)
     self.link = link
     linkToken = resources.add(.other) { link.invalidate() }
@@ -431,11 +390,17 @@ final class IslandPanelController: NSObject {
   }
 
   @objc private func step(_ sender: CADisplayLink) {
-    guard let morph, panel != nil else {
+    guard var morph, let panel else {
       stopMorph()
       return
     }
-    let elapsed = (CACurrentMediaTime() - morph.start) / morph.duration
+    let now = CACurrentMediaTime()
+    // The first frame already moves: it shows where the shape is by the time it is seen.
+    let sinceLast = morph.lastFrame.map { now - $0 } ?? (sender.targetTimestamp - sender.timestamp)
+    morph.elapsed += min(max(sinceLast, 0), Self.longestStep)
+    morph.lastFrame = now
+    self.morph = morph
+    let elapsed = morph.elapsed / morph.duration
     guard elapsed < 1 else {
       place(morph.target, display: false)
       stopMorph()
@@ -448,6 +413,6 @@ final class IslandPanelController: NSObject {
       progress: IslandGeometry.springProgress(elapsed, damping: morph.damping),
       scale: scale
     )
-    place(frame, display: false)
+    place(frame, in: panel.frame, display: false)
   }
 }

@@ -219,4 +219,21 @@ struct InputTapServiceTests {
     bag.cancelAll()
     #expect(backend.live.isEmpty)
   }
+
+  @Test("a subscriber that asks to be first takes the events from the earlier ones, until it leaves")
+  func firstInLine() throws {
+    let service = InputTapService(backend: backend)
+    let seen = Mutex(0)
+    let earlier = try service.subscribe(.active, mask: mask(.keyDown)) { _, event in
+      seen.withLock { $0 += 1 }
+      return event
+    }
+    let locker = try service.subscribe(.active, mask: mask(.keyDown), first: true) { _, _ in nil }
+    #expect(try backend.live[0].dispatch(.keyDown, keyEvent()) == nil)
+    #expect(seen.withLock { $0 } == 0)
+    locker.cancel()
+    #expect(try backend.live[0].dispatch(.keyDown, keyEvent()) != nil)
+    #expect(seen.withLock { $0 } == 1)
+    earlier.cancel()
+  }
 }

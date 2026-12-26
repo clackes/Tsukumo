@@ -46,6 +46,12 @@ public struct ModuleDescriptor: Sendable {
   public let id: String
   /// Key in the String Catalog; the UI resolves it.
   public let nameKey: String
+  /// One line under the name in the menu bar panel (String Catalog key).
+  public let summaryKey: String
+  /// How it is used, in a line or two at the top of its Settings page (String Catalog key).
+  public let guideKey: String
+  /// Where it is listed.
+  public let group: ModuleGroup
   /// Name of an SF Symbol.
   public let symbol: String
   public let tint: ModuleTint
@@ -58,6 +64,9 @@ public struct ModuleDescriptor: Sendable {
   public init(
     id: String,
     nameKey: String,
+    summaryKey: String = "",
+    guideKey: String = "",
+    group: ModuleGroup = .system,
     symbol: String,
     tint: ModuleTint,
     permissions: Set<Permission> = [],
@@ -68,6 +77,9 @@ public struct ModuleDescriptor: Sendable {
   ) {
     self.id = id
     self.nameKey = nameKey
+    self.summaryKey = summaryKey
+    self.guideKey = guideKey
+    self.group = group
     self.symbol = symbol
     self.tint = tint
     self.permissions = permissions

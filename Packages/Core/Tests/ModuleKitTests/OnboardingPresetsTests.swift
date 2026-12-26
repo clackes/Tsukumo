@@ -9,7 +9,7 @@ import Testing
 @MainActor
 @Suite("Onboarding: presets and state")
 struct OnboardingPresetsTests {
-  @Test("there are three listed presets, and Essenziale contains Island, Snap, Monitor")
+  @Test("there are three listed presets, and Essentials contains Island, Snap, Monitor")
   func presets() {
     #expect(OnboardingPresets.all.count == 3)
     #expect(OnboardingPresets.essenziale.moduleIDs == ["island", "snap", "monitor"])

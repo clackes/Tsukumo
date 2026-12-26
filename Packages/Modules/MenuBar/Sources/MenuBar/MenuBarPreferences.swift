@@ -104,6 +104,11 @@ final class MenuBarPreferences {
     guard let array = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [Any]
     else { throw MenuBarPreferenceError.invalidData }
 
+    return states(in: array)
+  }
+
+  /// `isAllowed` of each entry of the flat `trackedApplications` array.
+  nonisolated static func states(in array: [Any]) -> [String: Bool] {
     var result = [String: Bool]()
     guard array.count >= 2 else { return result }
     for index in stride(from: 0, to: array.count - 1, by: 2) {
@@ -160,7 +165,8 @@ final class MenuBarPreferences {
     try setAllowed(allowed, for: Set([bundleID]))
   }
 
-  func setAllowed(_ allowed: Bool, for bundleIDs: Set<String>) throws {
+  /// - Parameter recordingBaseline: `false` only when putting the originals back.
+  func setAllowed(_ allowed: Bool, for bundleIDs: Set<String>, recordingBaseline: Bool = true) throws {
     guard !bundleIDs.isEmpty else { return }
     guard let functions = Functions.shared else { throw MenuBarPreferenceError.unavailable }
     guard
@@ -172,6 +178,9 @@ final class MenuBarPreferences {
     guard var array = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [Any]
     else { throw MenuBarPreferenceError.invalidData }
 
+    if recordingBaseline {
+      MenuBarBaseline.recordApplications(bundleIDs, states: Self.states(in: array))
+    }
     let didChange = Self.apply(allowed, to: bundleIDs, in: &array)
     guard didChange else { throw MenuBarPreferenceError.applicationNotRegistered }
 

@@ -11,7 +11,7 @@ import Foundation
 final class CoreAudioBackend: AudioBackend {
   private var observer: CoreAudioObserver?
 
-  func outputDevices() -> [AudioOutputDevice] {
+  func outputDevices() -> [AudioDevice] {
     let ids: [AudioObjectID] = CoreAudioProperty.array(
       of: AudioObjectID(kAudioObjectSystemObject), CoreAudioProperty.address(kAudioHardwarePropertyDevices))
     return ids.compactMap(makeDevice).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -90,7 +90,7 @@ final class CoreAudioBackend: AudioBackend {
     uid.hasPrefix("CADefaultDeviceAggregate")
   }
 
-  private func makeDevice(_ id: AudioObjectID) -> AudioOutputDevice? {
+  private func makeDevice(_ id: AudioObjectID) -> AudioDevice? {
     let hidden = CoreAudioProperty.read(id, CoreAudioProperty.address(kAudioDevicePropertyIsHidden), initial: UInt32(0))
     guard hidden != 1 else { return nil }
     let streams = CoreAudioProperty.address(kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput)
@@ -109,6 +109,6 @@ final class CoreAudioBackend: AudioBackend {
     let transport =
       CoreAudioProperty.read(
         id, CoreAudioProperty.address(kAudioDevicePropertyTransportType), initial: UInt32(0)) ?? 0
-    return AudioOutputDevice(id: id, uid: uid, name: name, kind: AudioDeviceKind(transportType: transport))
+    return AudioDevice(id: id, uid: uid, name: name, kind: AudioDeviceKind(transportType: transport))
   }
 }

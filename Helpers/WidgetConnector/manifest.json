@@ -1,0 +1,20 @@
+{
+  "manifest_version": "0.3",
+  "name": "tsukumo",
+  "display_name": "Tsukumo Widgets",
+  "version": "1.0.0",
+  "description": "Ask Claude for a widget and add it to Tsukumo's islands, notch and dock.",
+  "author": { "name": "Tsukumo contributors" },
+  "license": "GPL-3.0-only",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/WidgetConnector",
+    "mcp_config": { "command": "${__dirname}/server/WidgetConnector", "args": [] }
+  },
+  "tools": [
+    { "name": "make_widget", "description": "Makes or changes a widget and shows the user a preview to add." },
+    { "name": "list_widgets", "description": "The widgets Claude made." },
+    { "name": "get_widget", "description": "One of those widgets, to change it." }
+  ],
+  "compatibility": { "platforms": ["darwin"] }
+}

@@ -6,122 +6,141 @@ import DesignSystem
 import ModuleKit
 import SwiftUI
 
-/// Panel of Tsukumo's menu bar icon: modules as Control Center tiles
-/// (click = on/off), then Settings and Quit.
+/// Panel of Tsukumo's menu bar icon, in the panel look (`Panel.swift`, from
+/// Vorssaint's menu panel): the icon, a row of tabs, the tab's cards, then
+/// Settings and Quit. The first tab lists the modules with their switches; each
+/// running module with a panel adds its own tab, built only while shown.
 struct StatusPopoverView: View {
   let model: AppModel
   let showsRestoreSwitcher: Bool
   let openSettings: () -> Void
   let restoreSwitcher: () -> Void
+  /// Given to the module tabs as `closePanel`.
+  let closePanel: () -> Void
 
-  private let columns = Array(repeating: GridItem(.flexible(), spacing: TsukumoTokens.Spacing.sm), count: 3)
+  static let modulesTab = "tsukumo.modules"
+  /// Chrome around the scrolling cards: header, tabs, footer, spacing.
+  private static let chromeHeight: CGFloat = 150
+
+  @AppStorage("panelTab") private var storedTab = StatusPopoverView.modulesTab
+  @State private var contentHeight: CGFloat = 200
 
   var body: some View {
-    VStack(alignment: .leading, spacing: TsukumoTokens.Spacing.md) {
+    let tabs = self.tabs
+    let selected = tabs.contains { $0.id == storedTab } ? storedTab : Self.modulesTab
+    VStack(alignment: .leading, spacing: PanelMetrics.padding) {
       header
-      LazyVGrid(columns: columns, spacing: TsukumoTokens.Spacing.sm) {
-        ForEach(model.registry.entries, id: \.descriptor.id) { entry in
-          ModuleTile(
-            descriptor: entry.descriptor,
-            name: model.name(of: entry.descriptor),
-            state: model.registry.state(of: entry.descriptor.id)
-          ) {
-            let enable = model.registry.state(of: entry.descriptor.id) == .off
-            Task { await model.setEnabled(enable, id: entry.descriptor.id) }
-          }
+      if tabs.count > 1 {
+        PanelTabBar(tabs: tabs, selection: $storedTab)
+      }
+      ScrollView {
+        content(for: selected)
+          .frame(width: PanelMetrics.contentWidth, alignment: .leading)
+          .onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .scrollIndicators(.automatic)
+      .frame(height: min(contentHeight, maxContentHeight))
+      if showsRestoreSwitcher {
+        PanelRows {
+          PanelButtonRow(symbol: "command", title: Text("Restore System ⌘⇥"), action: restoreSwitcher)
         }
       }
-      PopoverSection {
-        ActionRow(title: Text("Settings…"), symbol: "gearshape", action: openSettings)
-        if showsRestoreSwitcher {
-          ActionRow(title: Text("Restore System ⌘⇥"), symbol: "command", action: restoreSwitcher)
-        }
-        ActionRow(title: Text("Quit Tsukumo"), symbol: "power") { NSApp.terminate(nil) }
+      HStack(spacing: TsukumoTokens.Spacing.sm) {
+        PanelFooterButton(Text("Settings"), symbol: "gearshape", action: openSettings)
+        PanelFooterButton(Text("Quit"), symbol: "power") { NSApp.terminate(nil) }
       }
     }
+  }
+
+  /// The panel never grows past the screen: taller content scrolls.
+  private var maxContentHeight: CGFloat {
+    max(160, (NSScreen.main?.visibleFrame.height ?? 760) - Self.chromeHeight - 40)
   }
 
   private var header: some View {
-    HStack(spacing: TsukumoTokens.Spacing.sm) {
-      Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
-      Text(verbatim: "Tsukumo").font(.headline)
-      Spacer(minLength: 0)
-      Text(onCountLabel).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+    Image(nsImage: NSApp.applicationIconImage)
+      .resizable()
+      .frame(width: 28, height: 28)
+      .frame(maxWidth: .infinity)
+      .accessibilityLabel(Text(verbatim: "Tsukumo"))
+  }
+
+  private var tabs: [PanelTab<String>] {
+    var tabs = [PanelTab(id: Self.modulesTab, symbol: "square.grid.2x2", title: Text("Modules"))]
+    for entry in model.registry.entries where model.registry.isRunning(entry.descriptor.id) {
+      guard model.registry.module(entry.descriptor.id)?.panel != nil else { continue }
+      tabs.append(
+        PanelTab(
+          id: entry.descriptor.id, symbol: entry.descriptor.symbol,
+          title: Text(verbatim: model.name(of: entry.descriptor))))
+    }
+    return tabs
+  }
+
+  @ViewBuilder private func content(for tab: String) -> some View {
+    if tab != Self.modulesTab, let module = model.registry.module(tab), let panel = module.panel {
+      // Each panel titles its own cards.
+      panel.id(tab).environment(\.closePanel, closePanel)
+    } else {
+      modulesList
     }
   }
 
-  private var onCountLabel: LocalizedStringKey {
-    let count = model.registry.entries.filter { model.registry.state(of: $0.descriptor.id) != .off }.count
-    return "\(count) di \(model.registry.entries.count) accesi"
+  private var modulesList: some View {
+    VStack(alignment: .leading, spacing: PanelMetrics.padding) {
+      ForEach(ModuleGroup.sections(of: model.registry.entries), id: \.group) { section in
+        let onCount = section.entries.count { model.registry.state(of: $0.descriptor.id) != .off }
+        VStack(alignment: .leading, spacing: 6) {
+          PanelSectionTitle(Text(LocalizedStringKey(section.group.titleKey))) {
+            Text(verbatim: "\(onCount)/\(section.entries.count)").monospacedDigit()
+          }
+          .padding(.horizontal, 2)
+          PanelRows {
+            ForEach(section.entries, id: \.descriptor.id) { entry in
+              ModuleRow(
+                descriptor: entry.descriptor,
+                name: model.name(of: entry.descriptor),
+                state: model.registry.state(of: entry.descriptor.id)
+              ) { enable in
+                Task { await model.setEnabled(enable, id: entry.descriptor.id) }
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }
 
-/// Tile of a module: colored icon when on, gray when off.
-private struct ModuleTile: View {
+/// A module: its icon in the accent colour while on, its line, and the switch.
+private struct ModuleRow: View {
   let descriptor: ModuleDescriptor
   let name: String
   let state: ModuleState
-  let action: () -> Void
-  @State private var hovering = false
-
-  private var isOn: Bool { state != .off }
+  let setEnabled: @Sendable (Bool) -> Void
 
   var body: some View {
-    Button(action: action) {
-      VStack(spacing: TsukumoTokens.Spacing.xs) {
-        ModuleIcon(symbol: descriptor.symbol, color: isOn ? descriptor.tint.color : .gray, size: 30)
-          .opacity(isOn ? 1 : 0.55)
-          .overlay(alignment: .topTrailing) {
-            if case .suspended = state {
-              Circle().fill(.orange).frame(width: 9, height: 9).offset(x: 3, y: -3)
-            }
-          }
-        Text(verbatim: name)
-          .font(.caption)
-          .lineLimit(2, reservesSpace: true)
-          .multilineTextAlignment(.center)
-          .foregroundStyle(isOn ? .primary : .secondary)
-      }
-      .frame(maxWidth: .infinity)
-      .padding(.vertical, TsukumoTokens.Spacing.sm)
-      .background(
-        RoundedRectangle(cornerRadius: TsukumoTokens.Radius.card, style: .continuous)
-          .fill(.primary.opacity(isOn ? 0.1 : (hovering ? 0.07 : 0.04)))
-      )
-      .contentShape(Rectangle())
+    let isOn = state != .off
+    PanelRow(
+      symbol: descriptor.symbol,
+      title: Text(verbatim: name),
+      caption: caption,
+      tint: isOn ? .accentColor : .secondary
+    ) {
+      Toggle(isOn: Binding(get: { isOn }, set: setEnabled)) { Text(verbatim: name) }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .labelsHidden()
+        .disabled(state == .starting)
     }
-    .buttonStyle(.plain)
-    .onHover { hovering = $0 }
-    .disabled(state == .starting)
-    .accessibilityLabel(Text(verbatim: name))
-    .accessibilityValue(Text(isOn ? "Running" : "Off"))
-    .help(Text(isOn ? "Spegni \(name)" : "Accendi \(name)"))
   }
-}
 
-/// Action row in the panel, with hover highlight as in menus.
-private struct ActionRow: View {
-  let title: Text
-  let symbol: String
-  let action: () -> Void
-  @State private var hovering = false
-
-  var body: some View {
-    Button(action: action) {
-      HStack(spacing: TsukumoTokens.Spacing.sm) {
-        Image(systemName: symbol).frame(width: 18).foregroundStyle(.secondary)
-        title
-        Spacer(minLength: 0)
-      }
-      .padding(.horizontal, TsukumoTokens.Spacing.xs)
-      .padding(.vertical, 5)
-      .background(
-        RoundedRectangle(cornerRadius: TsukumoTokens.Radius.control, style: .continuous)
-          .fill(hovering ? Color.primary.opacity(0.08) : .clear)
-      )
-      .contentShape(Rectangle())
+  private var caption: Text? {
+    if case .suspended = state {
+      return Text("Paused after a problem: see Settings.").foregroundStyle(.orange)
     }
-    .buttonStyle(.plain)
-    .onHover { hovering = $0 }
+    guard !descriptor.summaryKey.isEmpty else { return nil }
+    return Text(LocalizedStringKey(descriptor.summaryKey))
   }
 }

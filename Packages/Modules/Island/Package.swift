@@ -20,11 +20,16 @@ let package = Package(
       name: "Island",
       dependencies: [
         .product(name: "ModuleKit", package: "Core"),
+        .product(name: "MediaKit", package: "Core"),
         .product(name: "DesignSystem", package: "DesignSystem"),
         .product(name: "PrivateBridges", package: "Bridges"),
       ]
     ),
-    .testTarget(name: "IslandTests", dependencies: ["Island"]),
+    .testTarget(
+      name: "IslandTests",
+      dependencies: [
+        "Island", .product(name: "MediaKit", package: "Core"), .product(name: "DesignSystem", package: "DesignSystem"),
+      ]),
   ],
   swiftLanguageModes: [.v6]
 )

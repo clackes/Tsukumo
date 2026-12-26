@@ -7,11 +7,17 @@ import SwiftUI
 /// Content of the menu bar item's popover.
 struct SoundPopoverView: View {
   @Bindable var model: SoundModel
+  /// The input list and the mute; nil hides the section.
+  var microphone: Microphone?
+  /// Off in Tsukumo's panel, where the tab already names the module.
+  var showsHeader = true
 
   var body: some View {
     VStack(alignment: .leading, spacing: TsukumoTokens.Spacing.md) {
-      PopoverHeader(Text("Sound"), symbol: "speaker.wave.2", tint: .pink)
-      PopoverSection {
+      if showsHeader {
+        PopoverHeader(Text("Sound"), symbol: "speaker.wave.2", tint: .pink)
+      }
+      PopoverSection(showsHeader ? nil : Text("Volume")) {
         volumeControl
       }
       PopoverSection(Text("Output")) {
@@ -23,6 +29,9 @@ struct SoundPopoverView: View {
               .transition(.opacity.combined(with: .move(edge: .top)))
           }
         }
+      }
+      if let microphone, !microphone.inputs.isEmpty {
+        MicrophoneSection(microphone: microphone)
       }
       if !model.runningAudioProcesses.isEmpty || model.mixerBlocked {
         mixerSection.transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
@@ -93,10 +102,10 @@ private struct ProcessRow: View {
   let process: AudioProcess
   let volume: Double
   let canWrite: Bool
-  let outputs: [AudioOutputDevice]
+  let outputs: [AudioDevice]
   let currentOutputUID: String?
   let onChange: (Double) -> Void
-  let onOutput: (AudioOutputDevice?) -> Void
+  let onOutput: (AudioDevice?) -> Void
 
   var body: some View {
     HStack(spacing: TsukumoTokens.Spacing.sm) {
@@ -162,8 +171,38 @@ private struct ProcessRow: View {
   }
 }
 
+/// The input macOS records from, and the mute.
+private struct MicrophoneSection: View {
+  let microphone: Microphone
+
+  var body: some View {
+    PopoverSection(Text("Microphone")) {
+      HStack(spacing: TsukumoTokens.Spacing.sm) {
+        Image(systemName: microphone.isMuted ? "mic.slash.fill" : "mic.fill")
+          .frame(width: 22)
+          .foregroundStyle(microphone.isMuted ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+          .contentTransition(.symbolEffect(.replace))
+        Text("Mute the microphone").lineLimit(1)
+        Spacer(minLength: 0)
+        Toggle(isOn: Binding(get: { microphone.isMuted }, set: { microphone.setMuted($0) })) {
+          Text("Mute the microphone")
+        }
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .disabled(!microphone.canMute)
+      }
+      .padding(.horizontal, TsukumoTokens.Spacing.sm)
+      .padding(.vertical, TsukumoTokens.Spacing.xs)
+      ForEach(microphone.inputs) { device in
+        DeviceRow(device: device, isDefault: device.id == microphone.defaultID) { microphone.select(device) }
+      }
+    }
+  }
+}
+
 private struct DeviceRow: View {
-  let device: AudioOutputDevice
+  let device: AudioDevice
   let isDefault: Bool
   let action: () -> Void
 

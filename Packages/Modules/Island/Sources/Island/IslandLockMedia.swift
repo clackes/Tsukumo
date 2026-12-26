@@ -3,6 +3,7 @@
 
 import AppKit
 import DesignSystem
+import MediaKit
 import ModuleKit
 import SwiftUI
 

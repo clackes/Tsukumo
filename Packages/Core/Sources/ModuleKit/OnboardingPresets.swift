@@ -30,21 +30,21 @@ public enum OnboardingPresets {
   /// "Essenziale" (DESIGN §6.1): Island, Snap, Monitor.
   public static let essenziale = ModulePreset(
     id: "essenziale",
-    title: "Essenziale",
-    detail: "Dynamic Island, window snapping with Snap, and ambient info from Monitor.",
+    title: "Essentials",
+    detail: "Music and calendar in the notch, windows that snap to the edges, and the Mac's vitals.",
     moduleIDs: ["island", "snap", "monitor"],
     symbol: "sparkles")
   /// "Power user": all the base modules + Switcher, Clack, MenuBar, Sound.
   public static let powerUser = ModulePreset(
     id: "powerUser",
     title: "Power user",
-    detail: "Everything essential plus Switcher, Clack, menu bar tools and the Sound mixer.",
-    moduleIDs: ["island", "snap", "monitor", "menu-bar", "clack", "switcher", "sound"],
+    detail: "The essentials plus edge widgets, menu bar tools, key sounds, the window switcher and the mixer.",
+    moduleIDs: ["island", "islands", "snap", "monitor", "menu-bar", "clack", "switcher", "sound"],
     symbol: "bolt.fill")
   /// "Personalizza": no module preselected; the user chooses from the panel.
   public static let personalizza = ModulePreset(
     id: "personalizza",
-    title: "Personalizza",
+    title: "Customize",
     detail: "Nothing turned on: choose module by module in Settings.",
     moduleIDs: [],
     symbol: "slider.horizontal.3")

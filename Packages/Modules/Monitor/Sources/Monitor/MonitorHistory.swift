@@ -60,6 +60,12 @@ enum GaugeLevel: Equatable {
     }
   }
 
+  /// The processor's temperature: warm from 70 °C, critical from 90 °C, as the
+  /// temperature widget's words say.
+  init(celsius: Double) {
+    self = celsius >= 90 ? .critical : (celsius >= 70 ? .warning : .normal)
+  }
+
   /// Remaining charge: with the power adapter connected it is never an alarm.
   init(batteryPercent percent: Int, isPluggedIn: Bool = false) {
     if isPluggedIn || percent >= Self.warningBattery {

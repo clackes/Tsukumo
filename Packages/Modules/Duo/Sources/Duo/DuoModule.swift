@@ -13,6 +13,9 @@ public final class DuoModule: TsukumoModule {
   public nonisolated static let descriptor = ModuleDescriptor(
     id: "duo",
     nameKey: "Duo",
+    summaryKey: "A screen-bend animation that follows the lid.",
+    guideKey: "Close the lid slowly and the desktop folds with it.",
+    group: .system,
     symbol: "macbook",
     tint: .indigo,
     permissions: [.screenRecording],

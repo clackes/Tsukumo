@@ -25,6 +25,8 @@ public enum ConverterService {
 /// never accepts arbitrary arguments from the app.
 public enum FFmpegPreset: String, Codable, Sendable, CaseIterable {
   case webp, mp3, opus, flac, webm, mkv, gif
+  /// For sources the system APIs cannot read (WebM, MKV).
+  case mp4, mov, m4a
 
   public var fileExtension: String { rawValue }
 
@@ -55,6 +57,14 @@ public enum FFmpegPreset: String, Codable, Sendable, CaseIterable {
         "fps=15,scale='min(iw,720)':-2:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
         "-loop", "0",
       ]
+    case .mp4, .mov:
+      // The Mac's own H.264 encoder: no GPL library. It needs even sides.
+      [
+        "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "h264_videotoolbox",
+        "-q:v", "65", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+      ]
+    case .m4a:
+      ["-vn", "-c:a", "aac", "-b:a", "192k"]
     }
   }
 }

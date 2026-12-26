@@ -100,6 +100,7 @@ struct MonitorPopoverTests {
           battery: BatteryReading(percentage: 87, state: .charging)))
     }
     model.temperature = TemperatureReading(cpu: 46, battery: 31, storage: 38)
+    model.power = PowerReading(gpuPercent: 64, systemWatts: 10.9, batteryWatts: 35.4, adapterWatts: 60)
     if let probe = ProcessInfo.processInfo.environment["TSUKUMO_MONITOR_PROBE"], let screen = NSScreen.main {
       // Real window: glass is only visible composed by the system.
       let host = NSHostingView(rootView: StatusPopoverChrome(content: MonitorPopoverView(model: model)))

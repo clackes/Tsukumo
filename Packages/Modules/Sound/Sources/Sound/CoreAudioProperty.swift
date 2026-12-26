@@ -62,15 +62,16 @@ enum CoreAudioProperty {
 
   /// The addresses of a control (volume, mute) of the device, in order
   /// of preference: master if it exists and is writable, otherwise channels 1 and 2.
-  static func controls(of object: AudioObjectID, selectors: [AudioObjectPropertySelector])
-    -> [AudioObjectPropertyAddress]
-  {
+  static func controls(
+    of object: AudioObjectID, selectors: [AudioObjectPropertySelector],
+    scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeOutput
+  ) -> [AudioObjectPropertyAddress] {
     for selector in selectors {
-      let main = address(selector, scope: kAudioObjectPropertyScopeOutput)
+      let main = address(selector, scope: scope)
       if isSettable(object, main) { return [main] }
     }
     for selector in selectors {
-      let channels = (1...2).map { address(selector, scope: kAudioObjectPropertyScopeOutput, element: $0) }
+      let channels = (1...2).map { address(selector, scope: scope, element: $0) }
       let usable = channels.filter { isSettable(object, $0) }
       if !usable.isEmpty { return usable }
     }

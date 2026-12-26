@@ -134,9 +134,9 @@ struct MonitorModelTests {
     let model = MonitorModel()
     let start = ContinuousClock.now
     model.update(sample(at: start, ticks: [1, 1, 1, 1]))
-    let before = model.accessibilitySummary
+    let before = model.accessibilitySummary()
     model.update(sample(at: start + .seconds(1), ticks: [1, 1, 1, 1]))
-    #expect(model.accessibilitySummary == before)
+    #expect(model.accessibilitySummary() == before)
     #expect(before.contains(model.cpuStatus))
   }
 

@@ -8,7 +8,7 @@ import Observation
 @MainActor
 @Observable
 final class SoundModel {
-  private(set) var devices: [AudioOutputDevice] = []
+  private(set) var devices: [AudioDevice] = []
   private(set) var defaultID: AudioObjectID?
   /// `nil` if the current output has no adjustable volume.
   private(set) var volume: Double?
@@ -31,6 +31,18 @@ final class SoundModel {
   /// means the system audio recording permission was denied).
   private(set) var mixerBlocked = false
   var includeSystemEffects = true
+  /// What happens to the speakers when headphones leave (prefs).
+  @ObservationIgnored var headphones = HeadphonesGuard()
+  /// Called after the guard changed the levels, for the notice.
+  @ObservationIgnored var onHeadphonesLeft: ((HeadphonesGuard.Outcome) -> Void)?
+  /// The last output seen: tells which device the output came from.
+  @ObservationIgnored private var lastOutput: AudioDevice?
+  /// The guard's last change, for the Undo on its card.
+  @ObservationIgnored private(set) var headphonesUndo: HeadphonesUndo?
+  /// Headphones became the output: tells the card, which offers the way back.
+  @ObservationIgnored var announcesHeadphones = true
+  @ObservationIgnored var onHeadphonesArrived: ((_ headphones: AudioDevice, _ previous: AudioDevice) -> Void)?
+  @ObservationIgnored private(set) var switchBack: HeadphonesSwitchBack?
 
   @ObservationIgnored private let backend: any AudioBackend
   @ObservationIgnored private let mixer: (any ProcessVolumeController)?
@@ -44,8 +56,30 @@ final class SoundModel {
     devices = backend.outputDevices()
     defaultID = backend.defaultOutputID()
     refreshLevels()
+    guardHeadphones()
     enforceSilenceAtZero()
     refreshRunningAudioProcesses()
+  }
+
+  /// Headphones stopped being the output, not from our list: the speakers get the
+  /// level chosen in Settings before they play anything loud.
+  private func guardHeadphones() {
+    guard let current = devices.first(where: { $0.id == defaultID }) else { return }
+    let previous = lastOutput
+    lastOutput = current
+    if announcesHeadphones, let previous, HeadphonesGuard.headphonesArrived(from: previous, to: current) {
+      switchBack = HeadphonesSwitchBack(headphonesUID: current.uid, previousUID: previous.uid)
+      onHeadphonesArrived?(current, previous)
+    }
+    guard HeadphonesGuard.headphonesLeft(from: previous, to: current),
+      let outcome = headphones.outcome(volume: volume, isMuted: isMuted)
+    else { return }
+    headphonesUndo = HeadphonesUndo(outcome: outcome, volume: volume, outputUID: current.uid)
+    switch outcome {
+    case .lowered(let level): setVolume(level)
+    case .muted: setMuted(true)
+    }
+    onHeadphonesLeft?(outcome)
   }
 
   func handle(_ change: AudioChange) {
@@ -81,10 +115,12 @@ final class SoundModel {
     runningAudioProcesses = backend.runningAudioProcesses(keeping: adjusted)
   }
 
-  func select(_ device: AudioOutputDevice) {
+  func select(_ device: AudioDevice) {
     guard device.id != defaultID else { return }
     if backend.setDefaultOutput(device.id, includingSystemEffects: includeSystemEffects) {
       defaultID = device.id
+      // A choice made here is not "headphones leaving".
+      lastOutput = device
       refreshLevels()
       // The taps of apps that follow the system output are tied to the UID
       // of the old output: they are recreated on the new one keeping the chosen volume.
@@ -134,7 +170,7 @@ final class SoundModel {
 
   /// Routes the app to a specific device, or to the system one if
   /// `device` is `nil`.
-  func setProcessOutput(_ device: AudioOutputDevice?, for process: AudioProcess) {
+  func setProcessOutput(_ device: AudioDevice?, for process: AudioProcess) {
     guard let mixer else { return }
     let uid = device?.uid
     let ok = mixer.setOutputUID(uid, for: process.id)
@@ -162,6 +198,18 @@ final class SoundModel {
       setMuted(true)
     } else if clamped > 0, isMuted == true {
       setMuted(false)
+    }
+  }
+
+  /// "Undo" on the headphones card: the speakers get back the level they had, while
+  /// they are still the output.
+  func undoHeadphones() {
+    guard let undo = headphonesUndo, let current = devices.first(where: { $0.id == defaultID }) else { return }
+    headphonesUndo = nil
+    switch undo.restore(onOutput: current.uid) {
+    case .volume(let level): setVolume(level)
+    case .unmute: setMuted(false)
+    case nil: break
     }
   }
 

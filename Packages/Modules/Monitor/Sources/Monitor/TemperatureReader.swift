@@ -41,8 +41,8 @@ public struct TemperatureReading: Sendable, Equatable {
 /// The functions are not in the public headers: they are resolved with `dlsym` and, if
 /// one is missing, the reader is not created and Monitor shows the rest. Reading all
 /// the processor sensors costs about 17 ms on M-series: for this reason they are
-/// read only while the menu or Settings are visible.
-@MainActor
+/// read only while the menu or Settings are visible, and by `SlowReaders`, off the main
+/// thread: there, every read was one or two frames lost.
 final class TemperatureReader {
   private typealias Create = @convention(c) (CFAllocator?) -> Unmanaged<AnyObject>?
   private typealias SetMatching = @convention(c) (AnyObject, CFDictionary) -> Int32

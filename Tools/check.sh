@@ -11,9 +11,22 @@ cd "$(dirname "$0")/.."
 # Build products live outside the repo: in a synced folder
 # (Documents/iCloud) extended attributes make codesign fail.
 DERIVED_DATA="${DERIVED_DATA:-$HOME/Library/Caches/tsukumo/DerivedData}"
-PACKAGES="Packages/Core Packages/DesignSystem Packages/Bridges Packages/Modules/Monitor Packages/Modules/MenuBar Packages/Modules/Snap Packages/Modules/Clack Packages/Modules/Island Packages/Modules/Convert Packages/Modules/Duo Packages/Modules/Switcher Packages/Modules/Sound"
+# SwiftPM's build folders too: thousands of build files rewritten inside the synced
+# repo kept iCloud's file provider busy and left "* 2" conflict copies among them.
+SPM_CACHE="${SPM_CACHE:-$HOME/Library/Caches/tsukumo/spm}"
+PACKAGES="Packages/Core Packages/DesignSystem Packages/Bridges Packages/Modules/Monitor Packages/Modules/MenuBar Packages/Modules/Snap Packages/Modules/Clack Packages/Modules/Island Packages/Modules/Islands Packages/Modules/Clipboard Packages/Modules/Convert Packages/Modules/Duo Packages/Modules/Switcher Packages/Modules/Sound Packages/Modules/Tools Packages/Modules/Snippets Packages/Modules/Dock"
 
 step() { printf '\n==> %s\n' "$1"; }
+
+step "iCloud conflict copies"
+# A synced Documents folder can leave "File 2.swift" copies next to the real
+# files; SwiftPM would compile them and fail with redeclarations.
+copies=$(find App Packages Tools Docs \( -name '* [0-9].swift' -o -name '* [0-9].yml' -o -name '* [0-9].sh' \
+  -o -name '* [0-9].md' \) -not -path '*/.build/*' 2>/dev/null || true)
+if [ -n "$copies" ]; then
+  printf 'Conflict copies found (move them out of the repo):\n%s\n' "$copies"
+  exit 1
+fi
 
 step "swift-format lint"
 xcrun swift-format lint --strict --recursive App/Sources Packages
@@ -26,7 +39,7 @@ reuse lint --quiet
 
 for package in $PACKAGES; do
   step "swift test: $package"
-  swift test --package-path "$package" --quiet
+  swift test --package-path "$package" --scratch-path "$SPM_CACHE/$(basename "$package")" --quiet
 done
 
 step "XcodeGen"

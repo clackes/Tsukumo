@@ -3,6 +3,7 @@
 
 import AppKit
 import DesignSystem
+import ModuleKit
 import QuickLookThumbnailing
 import SwiftUI
 
@@ -93,8 +94,14 @@ struct IslandShelfView: View {
       actions.airDropAll()
     } label: {
       VStack(spacing: 3) {
-        Image(systemName: "dot.radiowaves.left.and.right").font(.system(size: 17))
-        Text(verbatim: "AirDrop").font(.system(size: 10, weight: .medium))
+        ZStack {
+          if model.dragOverAirDrop { AirDropRipples() }
+          Image(systemName: model.airDropStatus == .sent ? "checkmark.circle.fill" : "dot.radiowaves.left.and.right")
+            .font(.system(size: 17))
+            .contentTransition(.symbolEffect(.replace))
+        }
+        .frame(height: 22)
+        airDropLabel.font(.system(size: 10, weight: .medium)).lineLimit(1)
       }
       .foregroundStyle(model.dragOverAirDrop ? .white : .blue)
       .frame(width: IslandGeometry.airDropWidth - TsukumoTokens.Spacing.md, height: 58)
@@ -107,7 +114,45 @@ struct IslandShelfView: View {
     .buttonStyle(.plain)
     .disabled(model.shelf.isEmpty)
     .accessibilityLabel(Text("Send with AirDrop"))
+    .accessibilityValue(model.airDropStatus == .idle ? Text(verbatim: "") : airDropLabel)
     .help(Text("Send with AirDrop"))
+    .animation(IslandMotion.swap, value: model.airDropStatus)
+  }
+
+  /// What the zone says: AirDrop; "Choose…" while the system's picker waits for a
+  /// recipient (there is no API to show the devices here); "Sent" once the files went.
+  private var airDropLabel: Text {
+    switch model.airDropStatus {
+    case .idle: Text(verbatim: "AirDrop")
+    case .choosing: Text("Choose…")
+    case .sent: Text("Sent")
+    }
+  }
+}
+
+/// Rings widening from the AirDrop symbol while a file is over the zone, as iPhone's
+/// AirDrop. They run only during that hover: nothing moves at rest.
+private struct AirDropRipples: View {
+  @State private var isExpanded = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    ZStack {
+      ForEach(0..<2, id: \.self) { ring in
+        Circle()
+          .stroke(.white.opacity(0.7), lineWidth: 1.5)
+          .scaleEffect(isExpanded ? 1.7 : 0.5)
+          .opacity(isExpanded ? 0 : 0.9)
+          .animation(
+            reduceMotion
+              ? nil
+              : .easeOut(duration: 1.1).repeatForever(autoreverses: false).delay(Double(ring) * 0.55),
+            value: isExpanded)
+      }
+    }
+    .frame(width: 26, height: 26)
+    .allowsHitTesting(false)
+    .onAppear { isExpanded = true }
   }
 }
 

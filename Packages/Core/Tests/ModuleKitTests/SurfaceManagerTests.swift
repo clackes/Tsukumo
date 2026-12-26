@@ -17,6 +17,8 @@ struct SurfaceManagerTests {
     #expect(SurfaceLevel.island.windowLevel.rawValue > NSWindow.Level.mainMenu.rawValue)
     #expect(SurfaceLevel.hud.windowLevel.rawValue < NSWindow.Level.screenSaver.rawValue)
     #expect(SurfaceLevel.preview < .island && SurfaceLevel.island < .switcher && SurfaceLevel.switcher < .hud)
+    #expect(SurfaceLevel.dock.windowLevel.rawValue == Int(CGWindowLevelForKey(.dockWindow)) + 1)
+    #expect(SurfaceLevel.dock.windowLevel.rawValue < NSWindow.Level.mainMenu.rawValue)
   }
 
   @Test("updateIfChanged redraws only when the content changes")

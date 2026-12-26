@@ -21,6 +21,7 @@ info_plist:
     - NSBluetoothAlwaysUsageDescription # to be confirmed in spike 6
     - NSBonjourServices # _tsukumo._tcp, _tsukumo._udp
     - NSCalendarsFullAccessUsageDescription
+    - NSCameraUsageDescription # Mirror widget of the Islands module (§2.1.5), only after a click
     - NSLocalNetworkUsageDescription
     - NSMotionUsageDescription
     - NSRemindersFullAccessUsageDescription
@@ -32,6 +33,7 @@ entitlements:
   required:
     com.apple.security.automation.apple-events: true
     com.apple.security.device.audio-input: true # process tap of the Sound module (§2.4.1)
+    com.apple.security.device.camera: true # Mirror widget (§2.1.5)
     com.apple.security.personal-information.calendars: true
   debug_only:
     com.apple.security.get-task-allow: true

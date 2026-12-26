@@ -3,6 +3,7 @@
 
 import AppKit
 import Foundation
+import MediaKit
 
 /// What Music says about the current track: the data that notifications do not carry.
 struct MusicSnapshot: Sendable, Equatable {

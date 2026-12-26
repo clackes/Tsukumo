@@ -63,7 +63,7 @@ final class MenuBarSettingsModel {
       contentsOf: LaunchAgentProcessDiscovery.runningProcesses().filter { process in
         !knownPIDs.contains(process.processID)
       })
-    let hiddenIDs = Set(
+    var hiddenIDs = Set(
       UserDefaults.standard.stringArray(forKey: MenuBarPreferenceKeys.hiddenApplications) ?? [])
     needsFullDiskAccess = !preferences.canAccessContainer
     let states: [String: Bool]
@@ -76,6 +76,26 @@ final class MenuBarSettingsModel {
         needsFullDiskAccess
         ? String(localized: "Tsukumo needs Full Disk Access to change menu bar items.")
         : String(localized: "macOS has not registered any menu bar apps yet.")
+    }
+    // Changes made outside Tsukumo (System Settings, an icon ⌘-dragged out of
+    // the bar) become Tsukumo's state: the list and the arrow follow the bar.
+    // With the arrow open everything is shown on purpose: nothing to learn.
+    if !UserDefaults.standard.bool(forKey: MenuBarPreferenceKeys.revealEnabled) {
+      if !states.isEmpty {
+        let synced = MenuBarSync.hiddenApplications(saved: hiddenIDs, states: states)
+        if synced != hiddenIDs {
+          hiddenIDs = synced
+          UserDefaults.standard.set(synced.sorted(), forKey: MenuBarPreferenceKeys.hiddenApplications)
+        }
+      }
+      let shown = Dictionary(
+        uniqueKeysWithValues: MenuBarSystemItem.allCases.map { ($0, MenuBarSystemItems.isShown($0)) })
+      let syncedItems = MenuBarSync.hiddenSystemItems(saved: hiddenSystemItems, shown: shown)
+      if syncedItems != hiddenSystemItems {
+        MenuBarSystemItems.setUserHidden(syncedItems)
+        systemItems = Dictionary(
+          uniqueKeysWithValues: MenuBarSystemItem.allCases.map { ($0, !syncedItems.contains($0)) })
+      }
     }
     let runningIDs = await MenuBarItemDiscovery.bundleIDs(in: processes)
     let registeredIDs = Set(
@@ -214,6 +234,9 @@ public final class MenuBarModule: TsukumoModule {
   public nonisolated static let descriptor = ModuleDescriptor(
     id: "menu-bar",
     nameKey: "Menu Bar",
+    summaryKey: "Hide and arrange the icons in the menu bar.",
+    guideKey: "Turn an app off to hide its icon. The arrow in the menu bar shows Tsukumo's hidden ones.",
+    group: .dock,
     symbol: "menubar.rectangle",
     tint: .indigo,
     // Accessibility is only needed to move icons, and the Order section requests it itself:
@@ -232,18 +255,25 @@ public final class MenuBarModule: TsukumoModule {
   }
 
   public func start() async throws {
+    MenuBarBaseline.migrateIfNeeded()
     model = MenuBarSettingsModel()
     order = MenuBarOrderModel()
     revealController = MenuBarRevealController(context: context)
   }
 
   public func stop() async {
-    // With the arrow open, the recalled icons go back to hidden: without the module
-    // there would be no arrow left to close them again.
-    revealController?.concealIfRevealed()
+    // The menu bar goes back to how it was before Tsukumo (also on quit): so
+    // deleting the app leaves nothing hidden. `start()` applies the choices again.
+    MenuBarBaseline.restore(preferences: MenuBarPreferences())
     revealController = nil
     order = nil
     model = nil
+  }
+
+  /// Puts the menu bar back as it was before Tsukumo, with the module on or
+  /// off (after a crash the originals may still be pending). For "Uninstall".
+  public static func restoreSystemState() {
+    MenuBarBaseline.restore(preferences: MenuBarPreferences())
   }
 
   public var settings: AnyView {
@@ -276,18 +306,17 @@ private final class MenuBarRevealController: NSObject {
     surface.item?.button?.target = self
     surface.item?.button?.action = #selector(toggleReveal)
     surface.item?.button?.toolTip = String(localized: "Show or hide hidden icons")
+    // `stop()` put the originals back: the user's choices are applied again.
+    // System elements need no permission, so they never wait for the apps.
+    for item in MenuBarSystemItems.userHidden() { MenuBarSystemItems.setShown(revealed, item) }
+    let hidden = Set(defaults.stringArray(forKey: MenuBarPreferenceKeys.hiddenApplications) ?? [])
+    if !hidden.isEmpty, preferences.canAccessContainer {
+      try? preferences.setAllowed(revealed, for: hidden)
+    }
   }
 
   @objc private func toggleReveal() {
     if !setRevealed(!defaults.bool(forKey: MenuBarPreferenceKeys.revealEnabled)) { NSSound.beep() }
-  }
-
-  /// When the module is turned off: the same step as the arrow, in reverse.
-  /// If the third-party icons cannot be hidden again (Full Disk
-  /// Access missing) the state stays "recalled", true to what is visible.
-  func concealIfRevealed() {
-    guard defaults.bool(forKey: MenuBarPreferenceKeys.revealEnabled) else { return }
-    _ = setRevealed(false)
   }
 
   /// Shows or hides the hidden icons. `false` if it was not possible:

@@ -52,11 +52,20 @@ enum MenuBarSystemItems {
   }
 
   static func setShown(_ shown: Bool, _ item: MenuBarSystemItem) {
-    let current =
-      CFPreferencesCopyValue(
-        item.rawValue as CFString, domain, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost) as? Int
+    let current = rawValue(item)
+    MenuBarBaseline.recordSystemItem(item, current: current)
+    writeRaw(value(shown: shown, current: current), item)
+  }
+
+  static func rawValue(_ item: MenuBarSystemItem) -> Int? {
+    CFPreferencesCopyValue(
+      item.rawValue as CFString, domain, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost) as? Int
+  }
+
+  /// Writes the raw value; `nil` removes the key (macOS default).
+  static func writeRaw(_ value: Int?, _ item: MenuBarSystemItem) {
     CFPreferencesSetValue(
-      item.rawValue as CFString, value(shown: shown, current: current) as CFNumber, domain,
+      item.rawValue as CFString, value.map { $0 as CFNumber }, domain,
       kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
     CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
   }

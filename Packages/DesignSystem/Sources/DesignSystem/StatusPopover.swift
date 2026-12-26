@@ -14,8 +14,8 @@ import SwiftUI
 /// no view and no monitor exists.
 @MainActor
 public final class StatusPopover: NSObject {
-  /// Standard width of the panels (pt).
-  public static let width: CGFloat = 320
+  /// Standard width of the panels (pt): the panel look of `Panel.swift`.
+  public static let width: CGFloat = PanelMetrics.width
 
   public private(set) var isOpen = false
   /// Called on open (`true`) and on close (`false`).
@@ -25,6 +25,7 @@ public final class StatusPopover: NSObject {
   private let content: @MainActor () -> AnyView
   private var panel: NSPanel?
   private var monitors: [Any] = []
+  private var fullScreenObserver: (any NSObjectProtocol)?
   /// Same distance from the menu bar that macOS uses for icon menus.
   private static let gapBelowMenuBar: CGFloat = 4
 
@@ -51,7 +52,7 @@ public final class StatusPopover: NSObject {
 
   public func show() {
     guard panel == nil else { return }
-    let panel = NSPanel(
+    let panel = PopoverPanel(
       contentRect: CGRect(x: 0, y: 0, width: Self.width, height: 200),
       styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
     panel.isOpaque = false
@@ -71,7 +72,9 @@ public final class StatusPopover: NSObject {
     panel.setContentSize(host.fittingSize)
     self.panel = panel
     position(panel)
-    panel.orderFrontRegardless()
+    // Key without activating Tsukumo, like a system popover: switches and sliders
+    // draw in their active colours instead of the grey of a background window.
+    panel.makeKeyAndOrderFront(nil)
     button.highlight(true)
     installMonitors()
     isOpen = true
@@ -85,6 +88,8 @@ public final class StatusPopover: NSObject {
     self.panel = nil
     for monitor in monitors { NSEvent.removeMonitor(monitor) }
     monitors = []
+    if let fullScreenObserver { NotificationCenter.default.removeObserver(fullScreenObserver) }
+    fullScreenObserver = nil
     button.highlight(false)
     isOpen = false
     onVisibilityChange?(false)
@@ -99,7 +104,7 @@ public final class StatusPopover: NSObject {
   /// Centered on the icon, flush below the bar; stays inside the screen.
   private func position(_ panel: NSPanel) {
     guard let window = button.window, let screen = window.screen ?? NSScreen.main else { return }
-    let icon = window.convertToScreen(button.convert(button.bounds, to: nil))
+    let icon = iconFrame
     let size = panel.frame.size
     let margin: CGFloat = 8
     let visible = screen.visibleFrame
@@ -108,12 +113,35 @@ public final class StatusPopover: NSObject {
     panel.setFrame(CGRect(x: originX, y: originY, width: size.width, height: size.height).integral, display: true)
   }
 
+  /// The icon's frame on screen; empty while the button has no window.
+  private var iconFrame: CGRect {
+    guard let window = button.window else { return .null }
+    return window.convertToScreen(button.convert(button.bounds, to: nil))
+  }
+
+  /// A click on the icon, with a point of slack for the rounding of the frame.
+  static func isOnIcon(_ point: CGPoint, icon: CGRect) -> Bool {
+    !icon.isNull && icon.insetBy(dx: -1, dy: -1).contains(point)
+  }
+
   private func installMonitors() {
+    fullScreenObserver = NotificationCenter.default.addObserver(
+      forName: NowPlayingFullScreen.didOpen, object: nil, queue: nil
+    ) { [weak self] _ in MainActor.assumeIsolated { self?.close() } }
     let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
     if let global = NSEvent.addGlobalMonitorForEvents(
       matching: clicks,
-      handler: { [weak self] _ in
-        MainActor.assumeIsolated { self?.close() }
+      handler: { [weak self] event in
+        // Global events have no window: the location is in screen coordinates.
+        let location = event.locationInWindow
+        MainActor.assumeIsolated {
+          guard let self else { return }
+          // On macOS 26 a click on our own icon reaches the global monitor too, before
+          // the button's action: closing here made `toggle()` find the panel closed and
+          // open it again, so the icon could never close its panel. `toggle()` decides.
+          if Self.isOnIcon(location, icon: self.iconFrame) { return }
+          self.close()
+        }
       })
     {
       monitors.append(global)
@@ -223,8 +251,7 @@ extension PopoverHeader where Accessory == EmptyView {
   }
 }
 
-/// Inner box of a panel: a group of rows on lighter glass,
-/// like the Control Center blocks.
+/// Inner box of a panel: a titled card in the panel look (`Panel.swift`).
 public struct PopoverSection<Content: View>: View {
   private let title: Text?
   private let content: Content
@@ -235,16 +262,18 @@ public struct PopoverSection<Content: View>: View {
   }
 
   public var body: some View {
-    VStack(alignment: .leading, spacing: TsukumoTokens.Spacing.xs) {
+    VStack(alignment: .leading, spacing: 6) {
       if let title {
-        title.font(.caption.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-          .padding(.horizontal, TsukumoTokens.Spacing.xs)
+        PanelSectionTitle(title).padding(.horizontal, 2)
       }
       VStack(alignment: .leading, spacing: TsukumoTokens.Spacing.xs) { content }
-        .padding(TsukumoTokens.Spacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-          .primary.opacity(0.06), in: RoundedRectangle(cornerRadius: TsukumoTokens.Radius.card, style: .continuous))
+        .panelCard()
     }
   }
+}
+
+/// Borderless panels cannot become key by default; this one can, while staying
+/// non-activating (the app in front stays in front).
+private final class PopoverPanel: NSPanel {
+  override var canBecomeKey: Bool { true }
 }

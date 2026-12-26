@@ -38,8 +38,8 @@ enum AudioDeviceKind: Sendable, Equatable {
   }
 }
 
-/// An audio output device, as the popover sees it.
-struct AudioOutputDevice: Identifiable, Sendable, Equatable {
+/// An audio device (an output or an input), as the popover sees it.
+struct AudioDevice: Identifiable, Sendable, Equatable {
   let id: AudioObjectID
   let uid: String
   let name: String
@@ -81,7 +81,7 @@ enum AudioChange: Sendable, Equatable {
 /// process taps will have their own protocol next to this one, without touching it.
 @MainActor
 protocol AudioBackend: AnyObject {
-  func outputDevices() -> [AudioOutputDevice]
+  func outputDevices() -> [AudioDevice]
   func defaultOutputID() -> AudioObjectID?
   /// `false` if the system refused the change.
   func setDefaultOutput(_ id: AudioObjectID, includingSystemEffects: Bool) -> Bool

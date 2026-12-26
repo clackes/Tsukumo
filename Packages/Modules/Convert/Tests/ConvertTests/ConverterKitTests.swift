@@ -66,4 +66,17 @@ struct ConverterKitTests {
     #expect(ConvertCatalog.formats(for: video, ffmpeg: true).contains(.gifAnimation))
     #expect(OutputFormat.gifAnimation.fileExtension == "gif")
   }
+
+  @Test("WebM and MKV, which the system cannot open, go through ffmpeg whatever the output")
+  func ffmpegOnlySources() {
+    let webm = URL(fileURLWithPath: "/tmp/a.webm")
+    #expect(OutputFormat.mp4.ffmpegPreset(from: webm) == .mp4)
+    #expect(OutputFormat.mov.ffmpegPreset(from: webm) == .mov)
+    #expect(OutputFormat.m4a.ffmpegPreset(from: webm) == .m4a)
+    #expect(OutputFormat.mp4.ffmpegPreset(from: URL(fileURLWithPath: "/tmp/a.MKV")) == .mp4)
+    // The system still writes these from what it can read.
+    #expect(OutputFormat.mp4.ffmpegPreset(from: URL(fileURLWithPath: "/tmp/a.mov")) == nil)
+    // Without ffmpeg nothing is offered that could not be done.
+    #expect(ConvertCatalog.formats(for: [webm], ffmpeg: false).isEmpty)
+  }
 }

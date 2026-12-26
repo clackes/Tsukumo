@@ -13,6 +13,8 @@ application-groups require a Team ID and a Developer ID profile: see manifest.ym
 	<true/>
 	<key>com.apple.security.device.audio-input</key>
 	<true/>
+	<key>com.apple.security.device.camera</key>
+	<true/>
 	<key>com.apple.security.personal-information.calendars</key>
 	<true/>
 </dict>

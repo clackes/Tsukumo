@@ -11,12 +11,24 @@ public final class ModuleSettingsStore {
   private let encoder = JSONEncoder()
   private let decoder = JSONDecoder()
   private let prefix: String
+  /// Shared by the modules that can give it.
+  public let batteryWarning: BatteryWarning
+  private var shared: [ObjectIdentifier: any SharedSetting] = [:]
 
   public static let shared: ModuleSettingsStore = .init()
 
   public init(defaults: UserDefaults = .standard, prefix: String = "dev.local.tsukumo.settings") {
     self.defaults = defaults
     self.prefix = prefix
+    batteryWarning = BatteryWarning(defaults: defaults, prefix: prefix)
+  }
+
+  /// The app's one `type`, made the first time it is asked for.
+  public func shared<Setting: SharedSetting>(_ type: Setting.Type) -> Setting {
+    if let existing = shared[ObjectIdentifier(type)] as? Setting { return existing }
+    let setting = type.init(storage: SharedStorage(defaults: defaults, prefix: prefix))
+    shared[ObjectIdentifier(type)] = setting
+    return setting
   }
 
   public func value<Value: Decodable>(forKey key: String, moduleID: String, as type: Value.Type = Value.self) -> Value?

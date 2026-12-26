@@ -15,35 +15,30 @@ struct UpcomingEvent: Equatable, Sendable, Identifiable {
   var joinURL: URL?
 }
 
+/// What the calendar source reports: the next event for the notch, the coming ones and
+/// today's count for the Up Next widget (Swivora's date tile, DESIGN.md §2.1.8).
+struct CalendarSnapshot: Equatable, Sendable {
+  var next: UpcomingEvent?
+  var upcoming: [UpcomingEvent] = []
+  var eventsToday = 0
+}
+
 enum CalendarAccess: Sendable {
   case granted, denied, notDetermined
 }
 
 enum CalendarLogic {
-  /// The "in N min" activity starts at this distance from the start.
+  /// The "in N min" activity starts at this distance from the start, by default.
   static let announceLead: TimeInterval = 5 * 60
+  /// The distances offered, in minutes, as NotchNook's countdown before an event.
+  static let leadMinutes = [5, 10, 15, 30, 60]
   /// An event stays "the next one" for a while after it starts, so "Join" is still useful.
   static let graceAfterStart: TimeInterval = 10 * 60
   static let lookAhead: TimeInterval = 7 * 24 * 3600
 
-  private static let meetingPatterns = [
-    #"https://meet\.google\.com/[a-z0-9\-]+"#,
-    #"https://[a-z0-9\-]+\.zoom\.us/[jw]/[^\s<>"']+"#,
-    #"https://zoom\.us/[jw]/[^\s<>"']+"#,
-    #"https://teams\.microsoft\.com/l/meetup-join/[^\s<>"']+"#,
-    #"https://teams\.microsoft\.com/meet/[^\s<>"']+"#,
-    #"https://teams\.live\.com/meet/[^\s<>"']+"#,
-  ]
-
-  /// First recognized meeting link. Only https and only known hosts: nothing else opens with a click.
+  /// First recognized meeting link (ModuleKit's `MeetingLink`: Meet, Zoom, Teams, Webex).
   static func joinURL(in texts: [String?]) -> URL? {
-    for text in texts.compactMap(\.self) {
-      for pattern in meetingPatterns {
-        guard let range = text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) else { continue }
-        if let url = URL(string: String(text[range])) { return url }
-      }
-    }
-    return nil
+    MeetingLink.url(in: texts)
   }
 
   /// The first event not yet finished and started recently or not yet started.
@@ -53,13 +48,23 @@ enum CalendarLogic {
       .min { $0.start < $1.start }
   }
 
+  /// Events not finished yet, soonest first.
+  static func upcoming(from events: [UpcomingEvent], now: Date, limit: Int = 6) -> [UpcomingEvent] {
+    Array(events.filter { $0.end > now }.sorted { $0.start < $1.start }.prefix(limit))
+  }
+
+  /// Events that start today, finished or not.
+  static func eventsToday(in events: [UpcomingEvent], now: Date, calendar: Calendar) -> Int {
+    events.filter { calendar.isDate($0.start, inSameDayAs: now) }.count
+  }
+
   /// When to recompute: at the announcement, at the start and at the end of the grace period.
   /// With no events a daily check is enough; changes arrive from `EKEventStoreChanged`.
-  static func nextRefresh(for event: UpcomingEvent?, now: Date) -> Date {
+  static func nextRefresh(for event: UpcomingEvent?, now: Date, lead: TimeInterval = announceLead) -> Date {
     let fallback = now.addingTimeInterval(24 * 3600)
     guard let event else { return fallback }
     let boundaries = [
-      event.start.addingTimeInterval(-announceLead),
+      event.start.addingTimeInterval(-lead),
       event.start,
       min(event.end, event.start.addingTimeInterval(graceAfterStart)),
     ]
@@ -67,9 +72,9 @@ enum CalendarLogic {
   }
 
   /// Minutes to the start, only inside the announcement window.
-  static func minutesUntilStart(of event: UpcomingEvent, now: Date) -> Int? {
+  static func minutesUntilStart(of event: UpcomingEvent, now: Date, lead: TimeInterval = announceLead) -> Int? {
     let remaining = event.start.timeIntervalSince(now)
-    guard remaining > 0, remaining <= announceLead + 1 else { return nil }
+    guard remaining > 0, remaining <= lead + 1 else { return nil }
     return max(1, Int((remaining / 60).rounded()))
   }
 }
@@ -79,10 +84,15 @@ enum CalendarLogic {
 @MainActor
 final class CalendarSource {
   private let resources: ResourceBag
-  private let onChange: (UpcomingEvent?) -> Void
+  private let onChange: (CalendarSnapshot) -> Void
   private var store: EKEventStore?
   private var tokens: [ResourceBag.Token] = []
   private var refreshToken: ResourceBag.Token?
+  private var reading: Task<Void, Never>?
+  /// How long before an event it is announced: the next read is planned for then.
+  var lead = CalendarLogic.announceLead {
+    didSet { if lead != oldValue { refresh() } }
+  }
 
   static var access: CalendarAccess {
     switch EKEventStore.authorizationStatus(for: .event) {
@@ -92,7 +102,7 @@ final class CalendarSource {
     }
   }
 
-  init(resources: ResourceBag, onChange: @escaping (UpcomingEvent?) -> Void) {
+  init(resources: ResourceBag, onChange: @escaping (CalendarSnapshot) -> Void) {
     self.resources = resources
     self.onChange = onChange
   }
@@ -115,18 +125,34 @@ final class CalendarSource {
     tokens = []
     if let refreshToken { resources.cancel(refreshToken) }
     refreshToken = nil
+    reading?.cancel()
+    reading = nil
     store = nil
   }
 
   func refresh() {
     guard let store else { return }
     let now = Date()
-    let predicate = store.predicateForEvents(
-      withStart: now.addingTimeInterval(-CalendarLogic.graceAfterStart),
-      end: now.addingTimeInterval(CalendarLogic.lookAhead),
-      calendars: nil
-    )
-    let events = store.events(matching: predicate).filter { !$0.isAllDay && $0.status != .canceled }.map { event in
+    let calendar = Calendar.current
+    let dayStart = calendar.startOfDay(for: now)
+    // From midnight: today's count includes the morning's events.
+    let interval = DateInterval(
+      start: min(dayStart, now.addingTimeInterval(-CalendarLogic.graceAfterStart)),
+      end: now.addingTimeInterval(CalendarLogic.lookAhead))
+    // The store answers any thread; EventKit does not say so to the compiler.
+    nonisolated(unsafe) let shared = store
+    reading?.cancel()
+    reading = Task { [weak self] in
+      let events = await Self.read(interval, from: shared)
+      guard !Task.isCancelled else { return }
+      self?.report(events, now: now, dayStart: dayStart, calendar: calendar)
+    }
+  }
+
+  /// EventKit keeps its caller waiting: off the main thread, where it stopped the island.
+  @concurrent private static func read(_ interval: DateInterval, from store: EKEventStore) async -> [UpcomingEvent] {
+    let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: nil)
+    return store.events(matching: predicate).filter { !$0.isAllDay && $0.status != .canceled }.map { event in
       UpcomingEvent(
         id: "\(event.calendarItemIdentifier)-\(event.startDate.timeIntervalSince1970)",
         title: event.title ?? "",
@@ -135,9 +161,19 @@ final class CalendarSource {
         joinURL: CalendarLogic.joinURL(in: [event.url?.absoluteString, event.location, event.notes])
       )
     }
+  }
+
+  private func report(_ events: [UpcomingEvent], now: Date, dayStart: Date, calendar: Calendar) {
     let next = CalendarLogic.next(from: events, now: now)
-    schedule(at: CalendarLogic.nextRefresh(for: next, now: now), from: now)
-    onChange(next)
+    let upcoming = CalendarLogic.upcoming(from: events, now: now)
+    // Also when a listed event ends and at midnight (a new day, a new count).
+    let tomorrow = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? now.addingTimeInterval(24 * 3600)
+    let firstEnd = upcoming.map(\.end).filter { $0 > now }.min() ?? tomorrow
+    schedule(at: min(CalendarLogic.nextRefresh(for: next, now: now, lead: lead), firstEnd, tomorrow), from: now)
+    onChange(
+      CalendarSnapshot(
+        next: next, upcoming: upcoming,
+        eventsToday: CalendarLogic.eventsToday(in: events, now: now, calendar: calendar)))
   }
 
   private func schedule(at date: Date, from now: Date) {

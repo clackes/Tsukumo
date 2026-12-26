@@ -19,15 +19,21 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 DERIVED_DATA="${DERIVED_DATA:-$HOME/Library/Caches/tsukumo/DerivedData}"
 VOLUME="Tsukumo"
+# The Finder finds a disk by its name: with another one open it would arrange that one.
+[ ! -d "/Volumes/$VOLUME" ] || { echo "Eject the open \"$VOLUME\" disk first." >&2; exit 1; }
 
 APP="${1:-}"
 if [ -z "$APP" ]; then
   (cd App && xcodegen generate --quiet)
+  # From a clean product: an incremental build does not redo the seal of Converter.xpc when
+  # only ffmpeg changed, and an app with a broken seal is "damaged" on any other Mac.
+  rm -rf "$DERIVED_DATA/Build/Products/Release" "$DERIVED_DATA/Build/Intermediates.noindex/Tsukumo.build/Release"
   xcodebuild -project App/Tsukumo.xcodeproj -scheme Tsukumo -configuration Release \
     -derivedDataPath "$DERIVED_DATA" -quiet build
   APP="$DERIVED_DATA/Build/Products/Release/Tsukumo.app"
 fi
 [ -d "$APP" ] || { echo "App not found: $APP" >&2; exit 1; }
+codesign --verify --deep --strict "$APP" || { echo "Invalid signature, no DMG: $APP" >&2; exit 1; }
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 OUT="${2:-$ROOT/build/Tsukumo-$VERSION.dmg}"

@@ -278,10 +278,27 @@ struct ImageCompressorTests {
         kCGImageDestinationLossyCompressionQuality: 1.0
       ])
     let result = try ImageCompressor.compress(source, quality: 0.2, scale: .original)
-    #expect(result.output.lastPathComponent == "a-compressed.jpg")
-    #expect(result.after == ImageCompressor.fileSize(result.output))
+    let output = try #require(result.output)
+    #expect(output.lastPathComponent == "a-compressed.jpg")
+    #expect(result.after == ImageCompressor.fileSize(output))
     #expect(result.after < result.before)
     #expect(FileManager.default.fileExists(atPath: source.path))
+  }
+}
+
+@Suite("Compress: files already small")
+struct ImageCompressorSmallFileTests {
+  @Test("a copy that would be larger is not written, unless a smaller size was asked")
+  func keepsTheOriginal() throws {
+    let folder = try Fixture.folder()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let source = try Fixture.write(
+      Fixture.noisy(), to: folder.appendingPathComponent("a.jpg"), type: .jpeg,
+      properties: [kCGImageDestinationLossyCompressionQuality: 0.1])
+    let kept = try ImageCompressor.compress(source, quality: 1, scale: .original)
+    #expect(kept.output == nil && kept.after == kept.before)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["a.jpg"])
+    #expect(try ImageCompressor.compress(source, quality: 1, scale: .half).output != nil)
   }
 }
 

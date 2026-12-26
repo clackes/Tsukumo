@@ -19,8 +19,14 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     MACOSX_DEPLOYMENT_TARGET: "26.0"
     ARCHS: arm64
-    MARKETING_VERSION: "0.1.6"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.1.7"
+    CURRENT_PROJECT_VERSION: "3"
+  configs:
+    Release:
+      # What is shipped carries no debugging map: it holds the full paths of the Mac that
+      # built it. The dSYM keeps it.
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_STYLE: debugging
 
 packages:
   Core:
@@ -31,6 +37,14 @@ packages:
     path: ../Packages/Bridges
   Monitor:
     path: ../Packages/Modules/Monitor
+  Islands:
+    path: ../Packages/Modules/Islands
+  Clipboard:
+    path: ../Packages/Modules/Clipboard
+  Tools:
+    path: ../Packages/Modules/Tools
+  Snippets:
+    path: ../Packages/Modules/Snippets
   MenuBar:
     path: ../Packages/Modules/MenuBar
   Snap:
@@ -47,6 +61,8 @@ packages:
     path: ../Packages/Modules/Switcher
   Sound:
     path: ../Packages/Modules/Sound
+  Dock:
+    path: ../Packages/Modules/Dock
 
 targets:
   Tsukumo:
@@ -75,6 +91,14 @@ targets:
         product: DesignSystem
       - package: Monitor
         product: Monitor
+      - package: Islands
+        product: Islands
+      - package: Clipboard
+        product: Clipboard
+      - package: Tools
+        product: Tools
+      - package: Snippets
+        product: Snippets
       - package: MenuBar
         product: MenuBar
       - package: Snap
@@ -91,10 +115,38 @@ targets:
         product: Switcher
       - package: Sound
         product: Sound
+      - package: Dock
+        product: Dock
       # XPC helper of Convert tier 1: embedded in Contents/XPCServices.
       - target: Converter
+      # Gives Apple's Dock back if Tsukumo dies while the Dock module hides it
+      # (DESIGN.md §2.2.3): embedded in Contents/MacOS, started only while hidden.
+      - target: DockGuard
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
+      # Runs the scripts of the widgets made by Claude, sandboxed (DESIGN.md §2.1.14):
+      # embedded in Contents/XPCServices, started only at a call.
+      - target: WidgetScripts
+      # The local connector Claude starts: embedded in Contents/MacOS, never started by the app.
+      - target: WidgetConnector
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
+    preBuildScripts:
+      # The same connector as an extension the Claude app can install.
+      - name: Claude extension
+        script: '"$SRCROOT/../Helpers/WidgetConnector/make-extension.sh"'
+        inputFiles:
+          - $(BUILT_PRODUCTS_DIR)/WidgetConnector
+          - $(SRCROOT)/../Helpers/WidgetConnector/manifest.json
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Tsukumo.mcpb
     settings:
       base:
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         # Provisional and local only until the name is verified (DESIGN.md §1).
         PRODUCT_BUNDLE_IDENTIFIER: dev.local.tsukumo
         PRODUCT_NAME: Tsukumo
@@ -137,6 +189,73 @@ targets:
         DEVELOPMENT_TEAM: VTXQ8XN4H7
         ENABLE_HARDENED_RUNTIME: YES
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+        SKIP_INSTALL: YES
+
+  # Command-line helper of the Dock module: waits for Tsukumo to exit (kqueue, no
+  # polling) and restores Apple's Dock from the journal if it is still there.
+  DockGuard:
+    type: tool
+    platform: macOS
+    sources:
+      - path: ../Helpers/DockGuard
+    dependencies:
+      - package: Dock
+        product: DockSystem
+    settings:
+      base:
+        PRODUCT_NAME: DockGuard
+        PRODUCT_BUNDLE_IDENTIFIER: dev.local.tsukumo.DockGuard
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: VTXQ8XN4H7
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+
+  # XPC helper of the widgets made by Claude (DESIGN.md §2.1.14): a JavaScript engine in
+  # Apple's sandbox, without files or network.
+  WidgetScripts:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - path: ../Helpers/WidgetScripts
+        excludes: ["Info.plist", "*.entitlements"]
+    dependencies:
+      - package: Islands
+        product: MadeWidgets
+      - package: Islands
+        product: WidgetScripts
+    settings:
+      base:
+        PRODUCT_NAME: WidgetScripts
+        PRODUCT_MODULE_NAME: WidgetScriptsHelper
+        PRODUCT_BUNDLE_IDENTIFIER: dev.local.tsukumo.WidgetScripts
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: ../Helpers/WidgetScripts/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ../Helpers/WidgetScripts/WidgetScripts.entitlements
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: VTXQ8XN4H7
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+
+  # Command-line connector between Claude and Tsukumo: MCP on the standard streams, no network.
+  WidgetConnector:
+    type: tool
+    platform: macOS
+    sources:
+      - path: ../Helpers/WidgetConnector
+        excludes: ["*.sh", "*.json"]
+    dependencies:
+      - package: Islands
+        product: MadeWidgets
+    settings:
+      base:
+        PRODUCT_NAME: WidgetConnector
+        PRODUCT_BUNDLE_IDENTIFIER: dev.local.tsukumo.WidgetConnector
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: VTXQ8XN4H7
+        ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
 
   # mediaremote-adapter (BSD-3-Clause): library loaded inside /usr/bin/perl,

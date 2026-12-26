@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import AppKit
+import DesignSystem
 import Foundation
+import MediaKit
 import SwiftUI
 import Testing
 
@@ -23,6 +25,16 @@ struct IslandBarsTests {
     let glyph = try #require(WaveformGlyph.render(pointSize: 12, scale: 2))
     #expect(glyph.columns.count >= 3)
     #expect(glyph.size.width > 8 && glyph.size.height > 6)
+  }
+
+  /// CI runners and external displays can be 1x: the gaps between the bars must survive there too.
+  @Test("at 1x the waveform symbol splits into the same bars as at 2x")
+  func glyphAtLowDensity() throws {
+    let low = try #require(WaveformGlyph.render(pointSize: 12, scale: 1))
+    let high = try #require(WaveformGlyph.render(pointSize: 12, scale: 2))
+    #expect(low.columns.count >= 3)
+    #expect(low.columns.count == high.columns.count)
+    #expect(low.size == high.size)
   }
 
   @Test("in the wave one bar lights up at a time, from left to right")
@@ -79,9 +91,17 @@ struct IslandBarsTests {
         return waveform ? CGFloat(presented.opacity) : presented.bounds.height
       }
     }
+    // With the main actor busy the implicit transaction may not be committed yet, and the
+    // presentation layer would still show the bars at rest: commit it before each reading.
+    CATransaction.flush()
     let first = snapshot()
-    try await Task.sleep(for: .milliseconds(250))
-    let second = snapshot()
+    var second = first
+    let deadline = ContinuousClock.now + .seconds(3)
+    while second == first, ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(50))
+      CATransaction.flush()
+      second = snapshot()
+    }
     #expect(first != second)
 
     view.configure(style: style, isPlaying: false)
@@ -267,20 +287,33 @@ struct LiveProgressTests {
   func liveGrowth() async throws {
     let view = LiveProgressView()
     let window = NSWindow(
-      contentRect: CGRect(x: 0, y: 0, width: 200, height: 4), styleMask: [.borderless], backing: .buffered,
+      contentRect: CGRect(x: 0, y: 0, width: 2_000, height: 4), styleMask: [.borderless], backing: .buffered,
       defer: false)
     window.isReleasedWhenClosed = false
     window.contentView = view
     window.orderFrontRegardless()
     defer { window.close() }
-    // A 4 s track at the midpoint: the bar starts at about 100 pt and grows.
-    view.interval = Date().addingTimeInterval(-2)...Date().addingTimeInterval(2)
+    // A 40 s track at the midpoint: the bar starts at about 1000 pt and grows by 50 pt a
+    // second. Long enough that a slow machine never reads it already at the end.
+    let interval = Date().addingTimeInterval(-20)...Date().addingTimeInterval(20)
+    view.interval = interval
     view.layoutSubtreeIfNeeded()
+    // A busy main thread that sends the animation late: the bar must not stay behind for it.
+    usleep(200_000)
+    CATransaction.flush()
     #expect(view.fill.animation(forKey: LiveProgressView.animationKey) != nil)
     try await Task.sleep(for: .milliseconds(50))
+    // The presentation layer keeps the time of the open transaction: without a flush, a busy
+    // main actor reads where the bar was some tenths of a second ago.
+    CATransaction.flush()
     let first = view.fill.presentation()?.bounds.width ?? 0
-    #expect(abs(first - 100) < 10)
+    // Compared with where the track is when the bar is read: with the tests running in
+    // parallel the main actor may come back well after 50 ms.
+    let expected = CGFloat(LiveProgressView.fraction(of: interval, at: Date())) * 2_000
+    #expect(abs(first - expected) < 8)
+    #expect(first > 990)
     try await Task.sleep(for: .milliseconds(500))
+    CATransaction.flush()
     let second = view.fill.presentation()?.bounds.width ?? 0
     #expect(second > first + 15)
   }

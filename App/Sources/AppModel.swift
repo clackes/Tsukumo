@@ -1,19 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Tsukumo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
+import AppKit
 import Clack
+import Clipboard
 import Convert
+import Dock
 import Duo
 import Foundation
 import Island
+import Islands
 import MenuBar
 import ModuleKit
 import Monitor
 import Observation
 import ServiceManagement
 import Snap
+import Snippets
 import Sound
 import Switcher
+import Tools
 import os
 
 /// Pages of the Settings window.
@@ -94,18 +100,46 @@ final class AppModel {
     }
   }
 
+  /// Removes every trace of Tsukumo and moves the app to the Trash: modules
+  /// stopped (each puts the system back), menu bar originals and ⌘⇥ restored
+  /// even if left pending by a crash, login item, preferences and data deleted.
+  func uninstall() async {
+    await registry.disableAll()
+    for entry in registry.entries { entry.restoreSystemState() }
+    NativeSwitcherGuard.enableNative()
+    try? await SMAppService.mainApp.unregister()
+    let files = FileManager.default
+    let library = files.urls(for: .libraryDirectory, in: .userDomainMask).first
+    if let library, let bundleID = Bundle.main.bundleIdentifier {
+      for path in ["Application Support/Tsukumo", "Caches/\(bundleID)", "HTTPStorages/\(bundleID)"] {
+        try? files.removeItem(at: library.appendingPathComponent(path))
+      }
+      defaults.removePersistentDomain(forName: bundleID)
+      defaults.synchronize()
+    }
+    NSWorkspace.shared.recycle([Bundle.main.bundleURL]) { _, _ in
+      Task { @MainActor in NSApp.terminate(nil) }
+    }
+  }
+
   /// List of modules compiled into the app. Registering instantiates nothing.
   func registerModules() {
     let entries: [ModuleEntry] = [
-      ModuleEntry(MonitorModule.self),
+      // Group by group (`ModuleGroup`): the panel's tabs follow this order too.
+      ModuleEntry(IslandModule.self),
+      ModuleEntry(IslandsModule.self),
+      ModuleEntry(DockModule.self),
       ModuleEntry(MenuBarModule.self),
       ModuleEntry(SnapModule.self),
+      ModuleEntry(SwitcherModule.self),
+      ModuleEntry(ClipboardModule.self),
+      ModuleEntry(SnippetsModule.self),
       ModuleEntry(ClackModule.self),
-      ModuleEntry(IslandModule.self),
+      ModuleEntry(MonitorModule.self),
+      ModuleEntry(SoundModule.self),
+      ModuleEntry(ToolsModule.self),
       ModuleEntry(ConvertModule.self),
       ModuleEntry(DuoModule.self),
-      ModuleEntry(SwitcherModule.self),
-      ModuleEntry(SoundModule.self),
     ]
     for entry in entries {
       do {
@@ -120,6 +154,8 @@ final class AppModel {
   func restoreEnabledModules() async {
     // System ⌘⇥ left disabled by a previous crash (DESIGN.md §2.2.1, point 2).
     NativeSwitcherGuard.restoreIfNeeded()
+    // Apple's Dock left hidden by a crash, with the Dock module off (DESIGN.md §2.2.3).
+    if !enabledIDs.contains(DockModule.descriptor.id) { DockModule.restoreSystemState() }
     for id in enabledIDs where registry.entries.contains(where: { $0.descriptor.id == id }) {
       await setEnabled(true, id: id, persist: false)
     }
@@ -149,6 +185,8 @@ final class AppModel {
     } else {
       await registry.disable(id)
       missingPermissions[id] = nil
+      // Turned off by the user (not a quit): settings kept across launches go back.
+      registry.entries.first { $0.descriptor.id == id }?.restoreSystemState()
     }
     guard persist else { return }
     var ids = Set(enabledIDs)

@@ -35,6 +35,22 @@ struct ConvertCatalogTests {
     #expect(ConvertCatalog.formats(for: []).isEmpty)
   }
 
+  @Test("an M4A is not offered M4A, nor an MP3 MP3")
+  func ownAudioFormat() {
+    let formats = ConvertCatalog.formats(for: [url("song.m4a")], ffmpeg: true)
+    #expect(!formats.contains(.m4a))
+    #expect(formats.contains(.wav) && formats.contains(.mp3))
+    #expect(!ConvertCatalog.formats(for: [url("song.mp3")], ffmpeg: true).contains(.mp3))
+  }
+
+  @Test("an MKV is a video even on a Mac that has no type for it")
+  func matroska() {
+    let formats = ConvertCatalog.formats(for: [url("film.mkv")], ffmpeg: true)
+    #expect(formats.contains(.mp4) && formats.contains(.mov) && formats.contains(.webm))
+    #expect(!formats.contains(.mkv))
+    #expect(ConvertCatalog.formats(for: [url("film.mkv")], ffmpeg: false).isEmpty)
+  }
+
   @Test("the output name never overwrites")
   func naming() {
     let source = url("photo.png")

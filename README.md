@@ -94,7 +94,7 @@ Permissions (Accessibility, Input Monitoring, Screen Recording) are asked **once
 
 ## Energy and privacy
 
-- **Zero telemetry.** The only network connections are the update check and, only if you turn on song lyrics, requests to [LRCLIB](https://lrclib.net).
+- **Zero telemetry.** The only network connections, and only if you turn them on, are song lyrics from [LRCLIB](https://lrclib.net) and the sites you allow to a widget made by Claude.
 - No timers outside the resource manager, events instead of polling, no global mouse-move monitor, audio engine on only when there is sound to play.
 - *Settings → Energy* shows the app's real energy use.
 - The full rules and per-module budgets are in [Docs/DESIGN.md](Docs/DESIGN.md), section 5.

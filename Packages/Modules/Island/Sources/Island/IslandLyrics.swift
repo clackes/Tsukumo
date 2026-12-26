@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Foundation
+import MediaKit
 
 /// A line of text with the instant at which it must be shown.
 struct LyricLine: Equatable, Sendable {

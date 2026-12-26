@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let router = IntentRouter()
   private let log = Logger(subsystem: "dev.local.tsukumo", category: "intents")
   private var quitKeyMonitor: Any?
+  private var settingsRequests: EventSubscription?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     // Default AX timeout for the whole process (on the system-wide element):
@@ -31,7 +32,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     model.onReviewPermissions = { [weak self] in self?.reviewPermissions() }
     Task { await model.restoreEnabledModules() }
+    listenForSettingsRequests()
     showOnboardingIfNeeded()
+  }
+
+  /// Modules asking for their page of Settings from their own menus (the Dock's
+  /// "Dock Settings…"): one suspended task, woken only by a request.
+  private func listenForSettingsRequests() {
+    Task { [weak self] in
+      guard let registry = self?.model.registry else { return }
+      let (stream, subscription) = await registry.settingsRequests()
+      self?.settingsRequests = subscription
+      for await request in stream where registry.isKnown(request) {
+        guard let self else { return }
+        self.model.settingsPage = .module(request.moduleID)
+        NSApp.activate()
+        self.showSettings()
+      }
+    }
   }
 
   /// Onboarding on first launch (DESIGN.md §6.1): preset choice, then all

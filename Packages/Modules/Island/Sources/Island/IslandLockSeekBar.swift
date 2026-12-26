@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Tsukumo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
+import DesignSystem
+import MediaKit
 import SwiftUI
 
 /// Progress bar with a drag point. Shows the real progress

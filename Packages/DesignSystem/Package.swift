@@ -14,8 +14,11 @@ let package = Package(
     .package(path: "../Core")
   ],
   targets: [
-    .target(name: "DesignSystem", dependencies: [.product(name: "ModuleKit", package: "Core")]),
-    .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"]),
+    .target(
+      name: "DesignSystem",
+      dependencies: [.product(name: "ModuleKit", package: "Core"), .product(name: "MediaKit", package: "Core")]),
+    .testTarget(
+      name: "DesignSystemTests", dependencies: ["DesignSystem", .product(name: "MediaKit", package: "Core")]),
   ],
   swiftLanguageModes: [.v6]
 )

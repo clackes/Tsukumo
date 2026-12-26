@@ -26,6 +26,9 @@ public final class SnapModule: TsukumoModule {
   public nonisolated static let descriptor = ModuleDescriptor(
     id: "snap",
     nameKey: "Windows",
+    summaryKey: "Snap windows with shortcuts or by dragging to the edges.",
+    guideKey: "Drag a window to an edge or a corner of the screen, or press a shortcut.",
+    group: .windows,
     symbol: "rectangle.split.2x1",
     tint: .blue,
     permissions: [.accessibility],
