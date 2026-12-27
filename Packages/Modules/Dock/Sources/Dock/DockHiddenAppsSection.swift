@@ -5,7 +5,7 @@ import AppKit
 import DesignSystem
 import SwiftUI
 
-/// Settings → Dock → Hidden Apps (DockFix's): apps chosen with "Never Show in Dock",
+/// Settings → Dock → Hidden Apps: apps chosen with "Never Show in Dock",
 /// each with a button that brings it back.
 struct DockHiddenAppsSection: View {
   let module: DockModule

@@ -210,9 +210,8 @@ final class WeekCalendarModel {
   }
 }
 
-/// The week as a row of days, today in red, a dot for each event (up to three): the
-/// week strip of NotchNook's default Nook, for the edge islands and the strip beside
-/// the notch.
+/// The week as a row of days, today in red, a dot for each event (up to three): for
+/// the edge islands and the strip beside the notch.
 struct WeekWidget: View {
   let size: WidgetSize
   let model: WeekCalendarModel

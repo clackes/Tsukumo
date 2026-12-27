@@ -11,7 +11,7 @@ public struct NotchAlert: Sendable, Equatable {
     case orange, green, blue, red, purple
   }
 
-  /// A button on the card the Island shows for an alert that has some, as NotchNook's
+  /// A button on the card the Island shows for an alert that has some
   /// cards under the notch ("Timer finished" with Repeat and Stop). The press comes back
   /// to the sender as a `NotchAlertResponse` on `.notchAlertResponses`.
   public struct Action: Sendable, Equatable, Identifiable {

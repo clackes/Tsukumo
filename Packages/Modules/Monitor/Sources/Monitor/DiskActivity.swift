@@ -43,7 +43,7 @@ struct DiskCounters: Equatable, Sendable {
   }
 }
 
-/// Disk activity for its widget (DockFix's Activity tile has a disk metric): read and
+/// Disk activity for its widget: read and
 /// written bytes per second. The drivers are read only while such a widget shows
 /// (`watch`), at the Monitor's sampling pace.
 @MainActor

@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's 3D Shelf: a floor under the icons in place of the panel.
+/// The 3D Shelf: a floor under the icons in place of the panel.
 @Suite("3D Shelf")
 @MainActor
 struct DockShelfTests {
@@ -73,11 +73,9 @@ struct DockShelfTests {
     #expect(view.plate.backgroundColor != nil)
   }
 
-  @Test("saved with the look, and brought by DockFix's Classic 3D")
+  @Test("saved with the look")
   func saved() throws {
     let look = DockLook(style: .shelf)
     #expect(try JSONDecoder().decode(DockLook.self, from: JSONEncoder().encode(look)) == look)
-    let file = Data(#"{"items": [], "theme": {"dockMaterial": "classic3D"}}"#.utf8)
-    #expect(try #require(DockFixImport.read(file, over: DockSettings())).settings.look.style == .shelf)
   }
 }

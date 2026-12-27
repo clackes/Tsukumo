@@ -5,7 +5,7 @@ import Testing
 
 @testable import DesignSystem
 
-/// Long text that slides to show its end (NotchNook's live activities).
+/// Long text that slides to show its end.
 @Suite("Marquee text")
 struct MarqueeTextTests {
   @Test("it slides only by what does not fit, and not for a point or two")

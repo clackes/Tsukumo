@@ -47,7 +47,7 @@ final class DockPopover {
     installMonitors()
   }
 
-  /// DockFix's "centred over a blurred desktop": the content in the middle of the
+  /// "centred over a blurred desktop": the content in the middle of the
   /// screen, over what is behind blurred; a click on the blur closes it, as Esc does.
   func showCentered(_ content: some View, key: String, screen: NSScreen) {
     close()

@@ -9,7 +9,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's downloads live activity: the browsers' downloads beside the closed notch.
+/// Downloads live activity: the browsers' downloads beside the closed notch.
 @Suite("Downloads beside the notch")
 @MainActor
 struct IslandDownloadsTests {

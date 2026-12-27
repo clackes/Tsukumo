@@ -33,7 +33,7 @@ public struct NowPlaying: Equatable, Sendable {
     self.artwork = artwork
   }
 
-  /// The same track once nothing plays any more (DockFix's "Last Song"): stopped, and
+  /// The same track once nothing plays any more ("Last Song"): stopped, and
   /// without a position, which would be stale, so no progress shows.
   public var asLastPlayed: NowPlaying {
     var copy = self

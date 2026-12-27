@@ -35,7 +35,7 @@ extension DockModule {
   }
 
   /// The running apps, those with every window minimised marked so while the dock
-  /// marks them (DockFix's "distinguish minimized").
+  /// marks them ("distinguish minimized").
   var runningAppsForTiles: [RunningApp] {
     guard preferences.marksMinimizedApps else { return running.apps }
     let minimized = systemDockItems.minimizedApps

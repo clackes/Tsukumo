@@ -4,7 +4,7 @@
 import AppKit
 import SwiftUI
 
-/// The screen the dock is on, DockFix's "Display" choices (24 Dec 2026).
+/// The screen the dock is on (24 Dec 2026).
 enum DockDisplay: String, Codable, CaseIterable, Sendable {
   /// "Stays on the screen with the menu bar": the default, as before.
   case primary
@@ -180,7 +180,7 @@ final class DockScreenSwitcher {
   }
 }
 
-/// Settings → Dock: the screen the bar is on, as DockFix's "Display": the one with the
+/// Settings → Dock: the screen the bar is on: the one with the
 /// menu bar, following the pointer, the built-in one (on a Mac that has it), or one of
 /// the screens connected now (one chosen before and not connected is listed too, so the
 /// choice stays).

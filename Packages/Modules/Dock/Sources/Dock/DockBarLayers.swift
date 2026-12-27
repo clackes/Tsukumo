@@ -51,7 +51,7 @@ struct DockAxes {
 }
 
 /// Where an open app's mark goes, along the bar (`main`) and away from the edge
-/// (`cross`), in each of DockFix's styles. The dot, ring, bar and picture sit between
+/// (`cross`), in each style. The dot, ring, bar and picture sit between
 /// the edge and the icon; the plate is behind the icon, a little larger, and so is the
 /// card, which also reaches down to the edge.
 struct IndicatorShape: Equatable {
@@ -126,7 +126,7 @@ struct IndicatorShape: Equatable {
   }
 }
 
-/// How large the names shown on hover are, as DockFix's label sizes.
+/// How large the names shown on hover are.
 enum DockTitleSize: String, Codable, CaseIterable, Sendable {
   case small, medium, large
 
@@ -200,7 +200,7 @@ final class TileLayers {
   ]
 }
 
-/// The launch bounce, measured on DockFix at 60 fps (RESEARCH-NOTCHNOOK-DOCKFIX.md):
+/// The launch bounce:
 /// one jump of 0.57 of the tile's size, about 230 ms up eased out, a short hang, about
 /// 230 ms down gaining speed. Core Animation plays it in the render server; the jump is
 /// added again at its end for as long as the app is still launching.
@@ -244,7 +244,7 @@ final class BounceDelegate: NSObject, CAAnimationDelegate {
 final class TitleBadge {
   let layer = CALayer()
   private let text = CATextLayer()
-  /// DockFix's label sizes; 13 pt (medium) as before.
+  /// Label sizes; 13 pt (medium) as before.
   var nameSize = DockTitleSize.medium
   private var font: NSFont { NSFont.systemFont(ofSize: nameSize.points, weight: .medium) }
 

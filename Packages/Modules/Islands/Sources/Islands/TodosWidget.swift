@@ -13,7 +13,7 @@ struct TodoItem: Codable, Equatable, Identifiable, Sendable {
   var isDone = false
 }
 
-/// NotchNook's to-dos, beside its Pomodoro: a short list kept as JSON in Application
+/// To-dos: a short list kept as JSON in Application
 /// Support, saved shortly after a change, as the note is.
 @MainActor
 @Observable

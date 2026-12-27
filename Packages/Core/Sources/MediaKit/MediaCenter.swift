@@ -19,7 +19,7 @@ public final class MediaCenter {
 
   /// What plays now; `nil` when nothing does or nothing subscribes.
   public private(set) var nowPlaying: NowPlaying?
-  /// The last track heard, kept once nothing plays (DockFix's "Last Song") and after
+  /// The last track heard, kept once nothing plays ("Last Song") and after
   /// the last subscriber left, for this run of the app.
   public private(set) var lastPlayed: NowPlaying?
   /// Play/pause, next, previous and seeking are possible.

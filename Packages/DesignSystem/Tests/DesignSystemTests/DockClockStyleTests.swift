@@ -6,7 +6,7 @@ import Testing
 
 @testable import DesignSystem
 
-/// DockFix's clock options for the clock in the Dock.
+/// Clock options for the clock in the Dock.
 @Suite("Dock clock options")
 struct DockClockStyleTests {
   private let date: Date = {

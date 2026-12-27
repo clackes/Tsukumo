@@ -6,7 +6,7 @@ import Testing
 
 @testable import DesignSystem
 
-/// DockFix's "preferred music app": what Now Playing opens while nothing plays.
+/// "preferred music app": what Now Playing opens while nothing plays.
 @Suite("Music app when nothing plays")
 @MainActor
 struct MusicAppTests {

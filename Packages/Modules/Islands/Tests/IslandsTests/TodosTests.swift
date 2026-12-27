@@ -6,7 +6,7 @@ import Testing
 
 @testable import Islands
 
-/// NotchNook's to-dos: the list, kept in a file.
+/// To-dos: the list, kept in a file.
 @Suite("To-dos")
 @MainActor
 struct TodosTests {

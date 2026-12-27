@@ -6,7 +6,7 @@ import MediaKit
 import ModuleKit
 import SwiftUI
 
-/// The floating player's two shapes, as DockFix's: "Pill is wide and slim. Card stands
+/// The floating player's two shapes: "Pill is wide and slim. Card stands
 /// upright, with a large cover."
 public enum NowPlayingFloatingLayout: String, Codable, CaseIterable, Sendable {
   case pill, card
@@ -20,7 +20,7 @@ public enum NowPlayingFloatingLayout: String, Codable, CaseIterable, Sendable {
   }
 }
 
-/// Now Playing in a window of its own over every app (DockFix's floating player): it
+/// Now Playing in a window of its own over every app: it
 /// reads the app's shared reader and keeps it running while on screen; the last track
 /// heard shows stopped once nothing plays. `onClose` is its close button.
 public struct NowPlayingFloatingPlayer: View {

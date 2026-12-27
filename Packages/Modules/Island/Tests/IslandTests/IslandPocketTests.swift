@@ -8,7 +8,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's Pocket: a shake while dragging files opens a floating shelf.
+/// Pocket: a shake while dragging files opens a floating shelf.
 @Suite("Pocket")
 @MainActor
 struct IslandPocketTests {

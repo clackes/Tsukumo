@@ -7,7 +7,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's workspace capsule in the open island.
+/// Workspace capsule in the open island.
 @Suite("Island page capsule")
 @MainActor
 struct IslandPageCapsuleTests {

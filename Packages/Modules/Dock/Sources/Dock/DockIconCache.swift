@@ -13,7 +13,7 @@ struct IconCache {
   private(set) var shape = DockIconShape.system
   /// Apps' icons chosen by the user: bundle id to an image file.
   private(set) var customIcons: [String: String] = [:]
-  /// The plates' corners as a share of the side (DockFix's tile corners); nil for Apple's.
+  /// The plates' corners as a share of the side; nil for Apple's.
   private(set) var plateCorner: Double?
 
   /// New choices from Settings. Returns the apps whose pictures change; a new shape
@@ -66,7 +66,7 @@ struct IconCache {
     return image
   }
 
-  /// The app's icon, in grey when `gray` (a hidden app's, DockFix's hidden icon). The
+  /// The app's icon, in grey when `gray` (a hidden app's). The
   /// grey copy is kept like the rest, except for live icons, which change.
   mutating func appIcon(bundleID: String, pixels: CGFloat, gray: Bool) -> CGImage? {
     guard gray else { return appIcon(bundleID: bundleID, pixels: pixels) }

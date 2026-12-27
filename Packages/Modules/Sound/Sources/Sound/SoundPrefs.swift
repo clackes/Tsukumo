@@ -16,7 +16,7 @@ struct SoundPrefs: Codable, Equatable, Sendable {
   var micMuteHotkey: Hotkey?
   /// Lowers or mutes the speakers when headphones leave.
   var headphones = HeadphonesGuard()
-  /// A card under the notch when headphones become the output (NotchNook's).
+  /// A card under the notch when headphones become the output.
   var announcesHeadphones = true
 
   init() {}

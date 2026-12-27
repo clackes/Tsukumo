@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's overflow: a bar too long for its edge gets smaller icons, or leaves out
+/// Overflow: a bar too long for its edge gets smaller icons, or leaves out
 /// what does not fit, from the end, keeping the Trash.
 @Suite("Too long for the edge")
 @MainActor
@@ -137,17 +137,5 @@ struct DockOverflowTests {
     #expect(try JSONDecoder().decode(DockSettings.self, from: unbounded).overflow == .unbounded)
     let unknown = Data(#"{"overflow": "wrap"}"#.utf8)
     #expect(try JSONDecoder().decode(DockSettings.self, from: unknown).overflow == .scaleToFit)
-  }
-
-  @Test("DockFix's overflow comes along when there is a match")
-  func imported() throws {
-    let clip = #"{"items": [], "behavior": {"overflow": "clip"}}"#
-    #expect(try #require(DockFixImport.read(Data(clip.utf8), over: DockSettings())).settings.overflow == .clip)
-    var before = DockSettings()
-    before.overflow = .clip
-    let scroll = #"{"items": [], "behavior": {"overflow": "scroll"}}"#
-    #expect(try #require(DockFixImport.read(Data(scroll.utf8), over: before)).settings.overflow == .scroll)
-    let other = #"{"items": [], "behavior": {"overflow": "wrap"}}"#
-    #expect(try #require(DockFixImport.read(Data(other.utf8), over: before)).settings.overflow == .clip)
   }
 }

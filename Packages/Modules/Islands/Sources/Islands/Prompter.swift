@@ -4,7 +4,7 @@
 import Foundation
 import Observation
 
-/// NotchNook's Prompter in its Scroll mode: the text rises at a steady speed after a
+/// Prompter in its Scroll mode: the text rises at a steady speed after a
 /// three-second countdown, so it can be read near the camera. Voice mode (following
 /// the reader's voice) would need the microphone and is not done.
 ///
@@ -28,14 +28,13 @@ final class PrompterModel {
     didSet { if travel != oldValue { scheduleEnd() } }
   }
   @ObservationIgnored var onSpeedChange: (@MainActor (Double) -> Void)?
-  /// NotchNook's text sizes: Small, Medium (the size it had before) or Large.
+  /// Text sizes: Small, Medium (the size it had before) or Large.
   private(set) var textSize = PrompterTextSize.medium
   @ObservationIgnored var onTextSizeChange: (@MainActor (PrompterTextSize) -> Void)?
   @ObservationIgnored private var end: Task<Void, Never>?
 
   static let countdown: TimeInterval = 3
   static let defaultSpeed = 30.0
-  /// NotchNook goes from 8 to 120.
   static let speeds = 10.0...120.0
   static let speedStep = 10.0
 
@@ -131,7 +130,7 @@ final class PrompterModel {
   }
 }
 
-/// The Prompter's text sizes (NotchNook's Small, Medium, Large), in points for the
+/// The Prompter's text sizes, in points for the
 /// 2×2 widget and for the wider 4×2 one under the camera.
 enum PrompterTextSize: String, CaseIterable, Codable, Sendable {
   case small, medium, large

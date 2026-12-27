@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's app folders: apps on one tile, kept by the dock, opened as a grid.
+/// App folders: apps on one tile, kept by the dock, opened as a grid.
 @Suite("App folders")
 @MainActor
 struct DockAppFoldersTests {
@@ -69,25 +69,6 @@ struct DockAppFoldersTests {
     let item = DockItem.appFolder(id: "f1", name: "Work", apps: ["a", "b"])
     let data = try JSONEncoder().encode([item])
     #expect(try JSONDecoder().decode([DockItem].self, from: data) == [item])
-  }
-
-  @Test("DockFix's app folders come along, with a list or text of apps")
-  func imported() throws {
-    let file = #"""
-      {"items": [
-        {"kind": "appFolder", "config": {"label": "Work", "bundleIDs": ["com.apple.mail", "com.apple.Notes"]}},
-        {"kind": "appFolder", "config": {"bundleIDs": "com.apple.Music, com.apple.TV"}},
-        {"kind": "appFolder", "config": {}}
-      ]}
-      """#
-    let result = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings()))
-    let folders = result.items.compactMap { item -> (String, [String])? in
-      if case .appFolder(_, let name, let apps) = item { return (name, apps) }
-      return nil
-    }
-    #expect(folders.map(\.0) == ["Work", "Apps"])
-    #expect(folders.map(\.1) == [["com.apple.mail", "com.apple.Notes"], ["com.apple.Music", "com.apple.TV"]])
-    #expect(result.skipped == 1)
   }
 
   private static func square(red: CGFloat) -> CGImage? {

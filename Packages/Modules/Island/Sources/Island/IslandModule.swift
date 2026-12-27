@@ -54,10 +54,10 @@ public final class IslandModule: TsukumoModule {
   private var isPeeking = false
   /// The one retry of a hover held back by typing (`IslandModule+Hover.swift`).
   var typingRetryToken: ResourceBag.Token?
-  /// An opening or a closing waiting for its delay (NotchNook's open delay).
+  /// An opening or a closing waiting for its delay.
   var hoverDelayToken: ResourceBag.Token?
   var prepareToken: ResourceBag.Token?
-  /// The music's stay in the closed notch after it paused (NotchNook's idle timeout).
+  /// The music's stay in the closed notch after it paused.
   var lingerToken: ResourceBag.Token?
   var fullScreenToken: ResourceBag.Token?
   private var shelfMonitor: ShelfDragMonitor?

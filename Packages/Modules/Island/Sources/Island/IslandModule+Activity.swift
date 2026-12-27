@@ -88,7 +88,7 @@ extension IslandModule {
   }
 
   /// The music stays in the closed notch, its bars still, for `idleTimeout` seconds
-  /// after it pauses (NotchNook's idle timeout, 10 s by default); none at zero. One
+  /// after it pauses; none at zero. One
   /// task in the `ResourceBag`, cancelled when the music plays again.
   func startLinger() {
     stopLinger()

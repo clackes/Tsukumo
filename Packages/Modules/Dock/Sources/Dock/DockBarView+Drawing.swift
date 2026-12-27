@@ -153,7 +153,7 @@ extension DockBarView {
     let lineHeight = ceil(font.ascender - font.descender)
     layers.badgeText.frame = CGRect(x: 0, y: (height - lineHeight) / 2, width: width, height: lineHeight)
     if layers.badgeDrawn?.text != text || layers.badgeDrawn?.height != Int(height) {
-      // A count that changes at the same size rolls to the new one, as DockFix's digits.
+      // A count that changes at the same size rolls to the new one.
       if let drawn = layers.badgeDrawn, drawn.height == Int(height), !layers.badge.isHidden,
         !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
       {
@@ -239,7 +239,7 @@ extension DockBarView {
     ink = look.ownInk(on: content.edge) ?? ink
     let alpha = look.style == .solid ? look.opacity : Self.glassTint * look.opacity
     let fill = look.style == .solid ? base.copy(alpha: alpha) : tint?.copy(alpha: alpha)
-    // DockFix's two-tone bar: the tint runs into the second one along the bar.
+    // Two-tone bar: the tint runs into the second one along the bar.
     if let fill, tint != nil, let rgb = look.tintEnd.flatMap(DockColor.components) {
       let end = CGColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: alpha)
       let ends = DockLook.gradientEnds(edge: content.edge)

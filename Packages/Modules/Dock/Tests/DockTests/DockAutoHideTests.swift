@@ -14,7 +14,7 @@ import Testing
 struct DockAutoHideTests {
   private let screen = CGRect(x: 0, y: 0, width: 1710, height: 1112)
 
-  @Test("off by default, without delays; delays kept within DockFix's ranges")
+  @Test("off by default, without delays; delays kept within their ranges")
   func settings() throws {
     let old = try JSONDecoder().decode(DockSettings.self, from: Data(#"{"edge":"left"}"#.utf8))
     #expect(!old.autoHides)

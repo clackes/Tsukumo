@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's Card and Image marks.
+/// Card and Image marks.
 @Suite("Card and Image marks")
 @MainActor
 struct DockMarkPictureTests {
@@ -112,18 +112,5 @@ struct DockMarkPictureTests {
     #expect(!settings.usesMarkPicture)
     settings.marksFrontApp = true
     #expect(settings.usesMarkPicture)
-  }
-
-  @Test("DockFix's Card (its \"plate\") and Image come along; the picture chosen here stays")
-  func imported() throws {
-    var settings = DockSettings()
-    settings.look.markImage = "/mark.png"
-    let file = #"""
-      {"items": [], "theme": {"indicator": {"style": "plate"}, "frontmostIndicator": {"style": "image"}}}
-      """#
-    let look = try #require(DockFixImport.read(Data(file.utf8), over: settings)).settings.look
-    #expect(look.indicator == .card)
-    #expect(look.frontMark.style == .image)
-    #expect(look.markImage == "/mark.png")
   }
 }

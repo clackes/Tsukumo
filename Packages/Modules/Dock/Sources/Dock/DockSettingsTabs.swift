@@ -205,10 +205,6 @@ extension DockSettingsView {
     Section {
       Button("Use the apps of Apple's Dock again") { module.resetItems() }
       Button("Add Apps from Apple's Dock…") { module.offerSystemDockApps() }
-      if DockFixImport.isAvailable {
-        Button("Use DockFix's Dock") { dockFixSkipped = module.importDockFix() ?? -1 }
-        dockFixNote
-      }
     } header: {
       Text("Apps in the Dock")
     } footer: {
@@ -216,19 +212,8 @@ extension DockSettingsView {
         """
         Right-click an app to keep it in the dock or remove it. Running apps that are not kept \
         appear between the dividers. Adding the apps of Apple's Dock keeps yours as it is and adds \
-        only the ones it lacks, after your apps. DockFix's Dock brings its apps, dividers, spacers, clock, \
-        Now Playing and websites, with its look and the settings that match, in place of the dock in use.
+        only the ones it lacks, after your apps.
         """)
-    }
-  }
-
-  @ViewBuilder private var dockFixNote: some View {
-    switch dockFixSkipped {
-    case nil: EmptyView()
-    case -1: Text("DockFix's dock could not be read.").foregroundStyle(.secondary)
-    case 0: Text("Done.").foregroundStyle(.secondary)
-    case let skipped?:
-      Text("Done. ^[\(skipped) item](inflect: true) of DockFix's had no match here.").foregroundStyle(.secondary)
     }
   }
 }

@@ -15,8 +15,8 @@ enum ActivityMonitorApp {
   }
 }
 
-/// A click on the CPU, memory or network widget shows Activity, as DockFix's Activity
-/// widget does: in place of an edge island's pages, under the strip's widgets or over
+/// A click on the CPU, memory or network widget shows Activity: in place of an edge
+/// island's pages, under the strip's widgets or over
 /// the Dock's tile; Activity Monitor where the host has no room for it.
 struct OpensActivity: ViewModifier {
   let model: MonitorModel
@@ -42,7 +42,7 @@ struct OpensActivity: ViewModifier {
   }
 }
 
-/// DockFix's Activity view: the last minute of CPU, memory, the busiest apps, the
+/// Activity view: the last minute of CPU, memory, the busiest apps, the
 /// batteries of connected devices and Activity Monitor. While it is on screen Monitor
 /// samples every second and reads the busiest apps, as with its popover open
 /// (`onVisible`), and the devices are read as for the Devices widget: at once, every

@@ -13,8 +13,6 @@ struct DockSettingsView: View {
   @State var status = DockModule.SystemDockStatus.shown
   @State var widgets: [DockModule.WidgetRow] = []
   @State var addable: [WidgetDescriptor] = []
-  /// After "Use DockFix's Dock": how many of its items had no match (-1: unreadable).
-  @State var dockFixSkipped: Int?
 
   var body: some View {
     Form {
@@ -59,7 +57,7 @@ struct DockSettingsView: View {
 
 /// Labels and the slider row, outside the view's body.
 extension DockSettingsView {
-  /// Auto-hide's sensitivity, delays and speeds, as DockFix's sliders.
+  /// Auto-hide's sensitivity, delays and speeds.
   var autoHideSliders: some View {
     Group {
       slider(
@@ -110,7 +108,7 @@ extension DockSettingsView {
   }
 }
 
-/// Settings → Dock → Widgets: DockFix's Now Playing options.
+/// Settings → Dock → Widgets: Now Playing's options.
 struct DockNowPlayingRows: View {
   @Binding var preferences: DockSettings
 
@@ -144,8 +142,8 @@ struct DockNowPlayingRows: View {
   }
 }
 
-/// Settings → Dock → Apple's Dock: where the hidden Dock waits, as DockFix's "Position
-/// of Apple's Dock": with the bar, or at another edge, so its reveal and the windows
+/// Settings → Dock → Apple's Dock: where the hidden Dock waits: with the
+/// bar, or at another edge, so its reveal and the windows
 /// minimised into it stay away from the bar.
 struct DockSystemDockEdgeRow: View {
   @Binding var preferences: DockSettings

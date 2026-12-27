@@ -5,7 +5,7 @@ import AppKit
 import DesignSystem
 import SwiftUI
 
-/// The picture of the Image mark (DockFix's), read once per file and kept small: a mark
+/// The picture of the Image mark, read once per file and kept small: a mark
 /// is at most 24 pt.
 struct DockMarkPicture {
   static let pixels: CGFloat = 96

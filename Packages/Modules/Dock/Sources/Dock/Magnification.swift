@@ -8,7 +8,7 @@ struct DockMetrics: Equatable, Sendable {
   var icon: Double
   var spacing: Double
   var padding: Double
-  /// A divider's own width: with the spacing on both sides the gap is 24 pt, as in DockFix.
+  /// A divider's own width: with the spacing on both sides the gap is 24 pt.
   var dividerWidth: Double
   /// Scale of the tile under the pointer (1 = no magnification).
   var amount: Double
@@ -16,7 +16,7 @@ struct DockMetrics: Equatable, Sendable {
   var reach: Double
 
   var pitch: Double { icon + spacing }
-  /// Half-width of the raised cosine. DockFix's reach "2.0 icons" measured as 2.3
+  /// Half-width of the raised cosine. Reach "2.0 icons" measured as 2.3
   /// pitches on each side (134 pt with 52 pt icons and 6 pt spacing).
   var radius: Double { (reach + 0.3) * pitch }
   /// The bar's thickness across the edge.
@@ -60,8 +60,8 @@ enum TileShape: Equatable, Hashable, Sendable {
 /// The magnification of the dock (DESIGN.md §2.2.3): each tile's scale is a raised
 /// cosine of its resting distance from the pointer. Distances are taken from the
 /// resting centres, so the scales never feed back into themselves; the bar widens
-/// evenly on both sides, as DockFix's does. A widget scales as a whole, from its
-/// centre, keeping its width ratio, as DockFix's widgets do.
+/// evenly on both sides. A widget scales as a whole, from its
+/// centre, keeping its width ratio.
 enum Magnification {
   /// Scale of a tile at `distance` from the pointer. `focus` eases the whole effect
   /// in and out (0 = resting, 1 = full).

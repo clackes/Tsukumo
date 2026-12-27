@@ -94,7 +94,7 @@ final class TopStripModel {
   /// The widgets exist: set before the strip moves, as the edge islands'.
   var isBuilt = false
   /// The Timer just reached zero: a card with Repeat and Stop leads the strip, as
-  /// NotchNook's cards under the notch (DESIGN.md §2.1.9).
+  /// Cards under the notch (DESIGN.md §2.1.9).
   var finishedTimer: TimeInterval?
   @ObservationIgnored var onRepeatTimer: (() -> Void)?
   @ObservationIgnored var onDismissTimer: (() -> Void)?

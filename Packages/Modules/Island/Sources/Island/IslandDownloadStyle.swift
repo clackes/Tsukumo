@@ -6,7 +6,7 @@ import ModuleKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// NotchNook's three looks for the downloads beside the closed notch: a ring with the
+/// Three looks for the downloads beside the closed notch: a ring with the
 /// percent, the file's icon with the time left, or a bar.
 enum IslandDownloadStyle: String, Codable, CaseIterable, Sendable {
   case ring, fileIcon, bar

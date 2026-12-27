@@ -4,7 +4,7 @@
 import AppKit
 import QuartzCore
 
-/// DockFix's 3D Shelf ("a glass floor, no panel"): the icons stand on a floor seen from
+/// The 3D Shelf ("a glass floor, no panel"): the icons stand on a floor seen from
 /// the front, as on Apple's Dock before Yosemite. Pure, so the shape can be tested.
 struct DockShelfShape: Equatable {
   /// The floor's bounding box in the bar's view.
@@ -14,7 +14,7 @@ struct DockShelfShape: Equatable {
   let cornerRadius: Double
 
   /// The floor under a bar at `bar` (its rest rectangle, from the screen edge up). It is
-  /// twice the padding deep, as DockFix's padding sets "how deep the floor is", so the
+  /// twice the padding deep, so the
   /// icons' feet are halfway in; at that depth the sides have come in by less than the
   /// padding, and the first and last icon stay on the floor.
   init(bar: CGRect, padding: Double, corners: Double) {
@@ -54,7 +54,7 @@ extension DockLook {
     style == .shelf && edge != .bottom ? .glass : style
   }
 
-  /// The floor's colours, front and back: clear white without a tint, as DockFix's; a
+  /// The floor's colours, front and back: clear white without a tint; a
   /// two-tone look runs from the first tint at the front into the second at the back.
   var shelfColors: (front: CGColor, back: CGColor) {
     let white = DockColor.RGB(red: 1, green: 1, blue: 1)

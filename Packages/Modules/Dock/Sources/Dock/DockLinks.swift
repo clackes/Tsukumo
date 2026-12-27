@@ -3,13 +3,11 @@
 
 import AppKit
 
-/// A web page kept in the dock: DockFix's website item. DockFix can show the site's
-/// favicon, fetched from the network; Tsukumo stays offline, so the tile always uses
-/// DockFix's "monogram" look: the site's first letter on a plate coloured by its host.
+/// A web page kept in the dock. A favicon would have to be fetched from the network;
+/// Tsukumo stays offline, so the tile always shows a monogram: the site's first letter on a plate coloured by its host.
 enum DockLink {
   /// The page's address when it is a web page (http or https, with a host). A bare
-  /// "example.com" (or "localhost:8080") gets https://, as DockFix does with a typed
-  /// address; "mailto:" and other schemes are no web page.
+  /// "example.com" (or "localhost:8080") gets https://; "mailto:" and other schemes are no web page.
   static func webURL(_ text: String) -> URL? {
     let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty else { return nil }
@@ -69,14 +67,6 @@ enum DockLink {
       icon.size = NSSize(width: 16, height: 16)
       return icon
     }
-  }
-
-  /// DockFix's website "browser", when it names an app: its bundle identifier.
-  static func browser(fromDockFix value: Any?) -> String? {
-    guard let text = (value as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), text.contains("."),
-      !text.contains(" "), !text.contains("/")
-    else { return nil }
-    return text
   }
 
   /// The item a web address dropped on the dock becomes, named by its host.

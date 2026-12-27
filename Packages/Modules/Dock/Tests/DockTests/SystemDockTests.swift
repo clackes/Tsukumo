@@ -36,7 +36,7 @@ final class FakeLiveDock: LiveDock {
 /// and with a counter instead of `killall Dock` (spike D0, SPIKES.md 30).
 @Suite("System Dock journal")
 struct SystemDockTests {
-  /// The maintainer's real values, as DockFix's journal recorded them on 21 Dec 2026.
+  /// The maintainer's real values.
   private func userPreferences() -> FakeDockPreferences {
     let preferences = FakeDockPreferences()
     preferences.values = [

@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's display rule: a profile for when an external display is connected.
+/// Display rule: a profile for when an external display is connected.
 @Suite("Dock display profile")
 struct DockDisplayProfileTests {
   private let items: [DockItem] = [.app("com.apple.finder"), .trash]

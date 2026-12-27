@@ -4,7 +4,7 @@
 import AppKit
 import ModuleKit
 
-/// Auto-hide (DESIGN.md §2.2.3), timed on DockFix's: the bar starts to come about
+/// Auto-hide (DESIGN.md §2.2.3): the bar starts to come about
 /// 100 ms after the pointer reaches the edge and is in 150 ms later, eased out; it
 /// starts to go about 40 ms after the pointer leaves and is gone 100 ms later, eased in.
 enum DockAutoHide {
@@ -12,7 +12,7 @@ enum DockAutoHide {
   static let revealDuration = 0.15
   static let hideLead = 0.04
   static let hideDuration = 0.1
-  /// A slide's length at `speed` (DockFix's 0.25× to instant): the top of the range
+  /// A slide's length at `speed`: the top of the range
   /// is instant.
   static func duration(_ base: Double, speed: Double) -> Double {
     speed >= DockSettings.speedRange.upperBound ? 0 : base / max(speed, DockSettings.speedRange.lowerBound)

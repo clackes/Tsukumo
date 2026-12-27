@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "Show open disk images": beside the Trash, ejected by a drop on it.
+/// "Show open disk images": beside the Trash, ejected by a drop on it.
 @Suite("Open disk images")
 @MainActor
 struct DockDiskImagesTests {
@@ -49,13 +49,11 @@ struct DockDiskImagesTests {
     #expect(!DiskImages.isDiskImage(model: nil))
   }
 
-  @Test("off by default, kept, and DockFix's switch comes along")
+  @Test("off by default, and kept")
   func setting() throws {
     #expect(!DockSettings().showsDiskImages)
     var settings = DockSettings()
     settings.showsDiskImages = true
     #expect(try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(settings)).showsDiskImages)
-    let file = #"{"items": [], "behavior": {"showsDiskImages": true}}"#
-    #expect(try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings.showsDiskImages)
   }
 }

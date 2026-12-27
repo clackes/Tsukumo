@@ -105,8 +105,7 @@ public final class LiveProgressView: NSView {
   }
 }
 
-/// Progress traced around a rounded square, as DockFix's 1-wide Now Playing draws it
-/// around the cover. Like `LiveProgressBar`, it moves in the render server: one
+/// Progress traced around a rounded square. Like `LiveProgressBar`, it moves in the render server: one
 /// animation per track or seek, nothing on the main thread meanwhile. Without an
 /// interval (paused) it stands at `fraction`.
 public struct LiveProgressRing: NSViewRepresentable {

@@ -5,7 +5,7 @@ import AppKit
 import Foundation
 import ModuleKit
 
-/// The buttons on Monitor's alert cards under the notch, as NotchNook's cards: memory,
+/// The buttons on Monitor's alert cards under the notch: memory,
 /// heat and a busy processor offer Activity Monitor; low disk space, the Storage pane of
 /// System Settings. The battery alerts have none. A press comes back on the event bus.
 @MainActor

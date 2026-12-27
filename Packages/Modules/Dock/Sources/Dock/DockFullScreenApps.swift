@@ -6,7 +6,7 @@ import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// DockFix's full-screen app rules: per app, how the dock stands over its full screen,
+/// Full-screen app rules: per app, how the dock stands over its full screen,
 /// in place of the general choice.
 extension DockSettings {
   /// The choice for the full-screen app in front: its own rule, or the general one.
@@ -23,9 +23,6 @@ extension DockSettings {
   var checksFullScreen: Bool {
     fullScreen == .atEdge || !fullScreenRules.isEmpty
   }
-
-  /// DockFix's presences: hidden, onReveal, visible.
-  static let dockFixPresences: [String: DockFullScreen] = ["hidden": .never, "onReveal": .atEdge, "visible": .always]
 }
 
 /// Settings → Dock → Full-Screen Apps: the apps with a rule of their own.

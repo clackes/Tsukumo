@@ -3,7 +3,7 @@
 
 import SwiftUI
 
-/// DockFix's "window preview controls": which of the close, minimise and full-screen
+/// "window preview controls": which of the close, minimise and full-screen
 /// buttons a window's preview shows under the pointer. Pure, so it is tested.
 extension DockWindowAction {
   /// Saved or imported names as buttons, in the title bar's order; unknown names

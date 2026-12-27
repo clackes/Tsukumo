@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's item spacing and content padding, and its preview delay.
+/// Item spacing and content padding, and the preview delay.
 @Suite("Spacing, padding and preview delay")
 @MainActor
 struct DockSpacingTests {
@@ -33,7 +33,7 @@ struct DockSpacingTests {
     #expect(none.length == 52)
   }
 
-  @Test("out of range reads as the nearest end; DockFix's values come along")
+  @Test("out of range reads as the nearest end")
   func saved() throws {
     let wild = try JSONDecoder().decode(
       DockSettings.self, from: Data(#"{"spacing":-3,"padding":90,"previewDelay":9}"#.utf8))
@@ -41,14 +41,5 @@ struct DockSpacingTests {
     #expect(wild.padding == 20)
     #expect(wild.previewDelay == 2)
     #expect(DockSettings().previewDelay == 0.6)
-    let file = #"""
-      {"items": [], "theme": {"itemSpacing": 8, "contentPadding": 12}, "behavior": {"windowPreviewDelay": 0.4,
-       "windowPreviews": true}}
-      """#
-    let new = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings
-    #expect(new.spacing == 8)
-    #expect(new.padding == 12)
-    #expect(new.previewDelay == 0.4)
-    #expect(!new.showsPreviews)
   }
 }

@@ -9,9 +9,9 @@ import SwiftUI
 /// Now Playing as on Swivora's Overview page (DESIGN.md §2.1.8): the cover on a
 /// background tinted with its colour, title and artist, a progress line, the controls.
 /// Shared by the Island module's widget and the Islands module's copy of it. A click on
-/// the cover or the titles (anywhere when nothing plays) opens DockFix's player where
+/// the cover or the titles (anywhere when nothing plays) opens the player where
 /// the host has room (`NowPlayingPlayer`), otherwise the app that plays (or Music).
-/// Once nothing plays, the last track heard shows stopped, as DockFix's "Last Song".
+/// Once nothing plays, the last track heard shows stopped.
 public struct NowPlayingTile: View {
   private let media: NowPlaying?
   private let lastPlayed: NowPlaying?
@@ -117,7 +117,7 @@ public struct NowPlayingTile: View {
   private var isSmall: Bool { size.columns == 1 && size.rows == 1 }
   private var showsLastPlayed: Bool { media == nil && lastPlayed != nil }
 
-  /// 1×1, as DockFix's 1-wide Now Playing: the cover, with the progress traced around
+  /// 1×1: the cover, with the progress traced around
   /// it. A click opens the player.
   private func smallTile(_ media: NowPlaying, image: NSImage?) -> some View {
     let fraction = media.duration.flatMap { duration in media.position.map { $0 / max(duration, 1) } } ?? 0
@@ -135,7 +135,7 @@ public struct NowPlayingTile: View {
     }
   }
 
-  /// In Tsukumo's Dock, one icon tall, as DockFix's 2-wide Now Playing: the cover as
+  /// In Tsukumo's Dock, one icon tall: the cover as
   /// tall as the tile, the title, the artist and the progress (or the sound levels)
   /// beside it. The controls are in the player a click opens.
   private func dockRow(_ media: NowPlaying, image: NSImage?) -> some View {

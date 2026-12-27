@@ -11,7 +11,7 @@ struct PointerShake {
   static let window: TimeInterval = 0.8
   static let turnsNeeded = 3
 
-  /// 0 (a wide shake is needed) to 2 (a small one is enough), NotchNook's range.
+  /// 0 (a wide shake is needed) to 2 (a small one is enough).
   var sensitivity = 1.0
   private var extreme: Double?
   private var direction = 0
@@ -136,7 +136,7 @@ final class PocketShakeMonitor {
   }
 }
 
-/// NotchNook's Pocket: shaking the pointer while dragging files opens a small floating
+/// Pocket: shaking the pointer while dragging files opens a small floating
 /// shelf under it; files dropped there stay until dragged out elsewhere or the Pocket
 /// is closed. Left empty when the drag ends, it goes by itself.
 @MainActor

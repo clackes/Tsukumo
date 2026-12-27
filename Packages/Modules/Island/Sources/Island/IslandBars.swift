@@ -12,7 +12,7 @@ public enum IslandPlaybackIndicator: String, Codable, Sendable, CaseIterable {
   case bars
   /// The still symbol: no animation.
   case still
-  /// A picture of the user's own, a GIF playing while the music plays (NotchNook's).
+  /// A picture of the user's own, a GIF playing while the music plays.
   case picture
 }
 

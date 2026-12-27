@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "window preview controls": which buttons a window's preview shows.
+/// "window preview controls": which buttons a window's preview shows.
 @Suite("Buttons on window previews")
 struct DockPreviewControlsTests {
   @Test("names become buttons in the title bar's order, unknown ones left out")
@@ -37,14 +37,5 @@ struct DockPreviewControlsTests {
     #expect(try JSONDecoder().decode(DockSettings.self, from: none).previewControls.isEmpty)
     let newer = Data(#"{"previewControls": ["close", "pin"]}"#.utf8)
     #expect(try JSONDecoder().decode(DockSettings.self, from: newer).previewControls == [.close])
-  }
-
-  @Test("DockFix's choice comes along")
-  func imported() throws {
-    let json = #"{"items": [], "behavior": {"windowPreviewControls": ["close", "fullScreen"]}}"#
-    let result = try #require(DockFixImport.read(Data(json.utf8), over: DockSettings()))
-    #expect(result.settings.previewControls == [.close, .fullScreen])
-    let without = try #require(DockFixImport.read(Data(#"{"items": []}"#.utf8), over: DockSettings()))
-    #expect(without.settings.previewControls == DockWindowAction.allCases)
   }
 }

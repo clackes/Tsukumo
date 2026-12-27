@@ -5,7 +5,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's open delay, a delay before closing once the pointer has left, and its
+/// Open delay, a delay before closing once the pointer has left, and its
 /// idle timeout for paused music.
 @Suite("Island hover delays")
 struct IslandHoverDelayTests {
@@ -26,7 +26,7 @@ struct IslandHoverDelayTests {
     #expect(IslandHoverDelays.clampedClose(9) == 2)
   }
 
-  @Test("paused music stays 10 s in the closed island by default, as NotchNook; 0 to 16 s")
+  @Test("paused music stays 10 s in the closed island by default; 0 to 16 s")
   @MainActor
   func idle() {
     let model = IslandModel()

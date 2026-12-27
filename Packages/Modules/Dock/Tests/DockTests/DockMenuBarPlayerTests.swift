@@ -10,7 +10,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's menu bar player: "Compact shows the cover. Full adds the song."
+/// Menu bar player: "Compact shows the cover. Full adds the song."
 @Suite("Menu bar player")
 @MainActor
 struct DockMenuBarPlayerTests {
@@ -47,7 +47,7 @@ struct DockMenuBarPlayerTests {
     #expect(DockMenuBarPlayer.thumbnail(image).size == NSSize(width: 18, height: 18))
   }
 
-  @Test("off and compact in older saves, kept across profiles, brought from DockFix")
+  @Test("off and compact in older saves, and kept across profiles")
   func saved() throws {
     let old = try JSONDecoder().decode(DockSettings.self, from: Data("{}".utf8))
     #expect(old.menuBarPlayer == DockMenuBarPlayerSettings())
@@ -56,12 +56,6 @@ struct DockMenuBarPlayerTests {
     let decoded = try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(settings))
     #expect(decoded.menuBarPlayer == settings.menuBarPlayer)
     #expect(DockProfiles.settings(loading: DockSettings(), over: settings).menuBarPlayer == settings.menuBarPlayer)
-    let json = #"{"items": [], "behavior": {"menuBarPlayer": true, "menuBarPlayerSize": "full"}}"#
-    let result = try #require(DockFixImport.read(Data(json.utf8), over: DockSettings()))
-    #expect(result.settings.menuBarPlayer == DockMenuBarPlayerSettings(isOn: true, size: .full))
-    let sizeOnly = #"{"items": [], "behavior": {"menuBarPlayerSize": "full"}}"#
-    let kept = try #require(DockFixImport.read(Data(sizeOnly.utf8), over: DockSettings()))
-    #expect(!kept.settings.menuBarPlayer.isOn)
   }
 
   @Test("a popover of the dock closes when the full-screen player opens")

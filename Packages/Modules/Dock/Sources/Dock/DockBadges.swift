@@ -5,13 +5,12 @@ import CoreGraphics
 import Foundation
 import QuartzCore
 
-/// How a badge shows, as DockFix's: the count, or a dot alone.
+/// How a badge shows: the count, or a dot alone.
 enum DockBadgeStyle: String, Codable, CaseIterable, Sendable {
   case count, dot
 }
 
-/// Where a count stops, as DockFix's choices ("Apps disagree about when to stop
-/// counting, and plenty never do"): above it the badge shows the cap and a plus.
+/// Where a count stops: above it the badge shows the cap and a plus.
 enum DockBadgeCap: String, Codable, CaseIterable, Sendable {
   case nine, ninetyNine, nineHundred, unlimited
 
@@ -25,7 +24,7 @@ enum DockBadgeCap: String, Codable, CaseIterable, Sendable {
   }
 }
 
-/// Which corner of the icon the badge sits on, as DockFix's choices. Automatic is the
+/// Which corner of the icon the badge sits on. Automatic is the
 /// top right, or the top left on a dock at the right edge, away from the screen's edge.
 enum DockBadgeCorner: String, Codable, CaseIterable, Sendable {
   case automatic, topTrailing, topLeading, bottomTrailing, bottomLeading
@@ -47,7 +46,7 @@ enum DockBadgeCorner: String, Codable, CaseIterable, Sendable {
   }
 }
 
-/// One app's own badge, chosen from its menu (DockFix's per-app "Notification Badge").
+/// One app's own badge, chosen from its menu.
 enum DockBadgeOverride: String, Codable, CaseIterable, Sendable {
   case count, dot, off
 }
@@ -92,7 +91,7 @@ struct DockBadgeLook: Equatable, Sendable {
     return Int(label.trimmingCharacters(in: .whitespaces)) ?? 1
   }
 
-  /// The apps whose badge grew from `old` to `new` (DockFix's "bounce on increase"); a
+  /// The apps whose badge grew from `old` to `new` ("bounce on increase"); a
   /// badge that appears grows from nothing.
   static func increases(from old: [String: String], to new: [String: String]) -> Set<String> {
     Set(new.keys.filter { count(new[$0]) > count(old[$0]) })
@@ -109,22 +108,22 @@ struct DockBadgeLook: Equatable, Sendable {
   }
 }
 
-/// Which open apps get a mark of their own, as DockFix's "distinguish" switches: the
+/// Which open apps get a mark of their own: the
 /// front app a larger, fully opaque mark; an app hidden with ⌘H a ring and a faded
-/// icon, grey too if chosen (DockFix's hidden icon); an app with every window
-/// minimised a fainter mark, and its icon as chosen (DockFix's minimised icon).
+/// icon, grey too if chosen; an app with every window
+/// minimised a fainter mark, and its icon as chosen.
 struct DockAppMarks: Equatable, Sendable {
   var front = false
   var hidden = false
-  /// A hidden app's icon: its opacity (DockFix's default, 50%) and whether it is grey.
+  /// A hidden app's icon: its opacity (default, 50%) and whether it is grey.
   var hiddenIconOpacity = 0.5
   var hiddenIconGray = false
   var minimized = false
-  /// A minimised app's icon (DockFix's default: as it is).
+  /// A minimised app's icon (default: as it is).
   var minimizedIconOpacity = 1.0
   var minimizedIconGray = false
 
-  /// How much larger the front app's mark is (DockFix's default).
+  /// How much larger the front app's mark is (default).
   static let frontScale = 1.5
 
   var isOn: Bool { front || hidden }
@@ -161,7 +160,7 @@ struct BadgeWatch: Equatable, Sendable {
   mutating func reset() { baseline = nil }
 }
 
-/// DockFix's rolling digits: a badge's new count slides in, up when it grew, down when
+/// Rolling digits: a badge's new count slides in, up when it grew, down when
 /// it shrank; text that is not a count fades. Pure, so it is tested.
 enum BadgeRoll {
   enum Direction: Equatable {

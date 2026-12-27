@@ -4,7 +4,7 @@
 import AppKit
 import ModuleKit
 
-/// NotchNook's "hide in full-screen apps" (off by default): while a full-screen app is
+/// "hide in full-screen apps" (off by default): while a full-screen app is
 /// in front on the island's screen, the island is out of sight. Read when the desktop
 /// or the front app changes, and once more after the switching animation; nothing is
 /// polled, and nothing is read while the option is off.

@@ -16,7 +16,7 @@ struct NowPlayingFloatingTests {
     title: "Song", artist: "Artist", album: "Album", isPlaying: true, duration: nil, position: nil,
     updatedAt: Date(timeIntervalSinceReferenceDate: 0), bundleID: "com.apple.Music")
 
-  @Test("DockFix's two shapes, by their saved names")
+  @Test("the two shapes, by their saved names")
   func layouts() {
     #expect(NowPlayingFloatingLayout(rawValue: "pill") == .pill)
     #expect(NowPlayingFloatingLayout(rawValue: "card") == .card)

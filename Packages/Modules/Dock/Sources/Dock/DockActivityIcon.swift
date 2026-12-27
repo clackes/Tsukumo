@@ -4,7 +4,7 @@
 import AppKit
 import Darwin
 
-/// What Activity Monitor's tile shows, as DockFix's live icon for it: the app's own
+/// What Activity Monitor's tile shows: the app's own
 /// icon, the processor's or the graphics processor's recent history, the memory in use,
 /// the processor's temperature, or the network's or the disks' traffic. Apple's Dock shows the
 /// icon Activity Monitor draws for itself; Tsukumo's bar cannot, so it draws its own.

@@ -112,7 +112,7 @@ extension DockModule {
     menu.addItem(DockMenuItem("Dock Settings…") { [weak self] in self?.openOwnSettings() })
   }
 
-  /// Tsukumo's Settings at the Dock's page, asked for on the bus (DockFix's Settings entry).
+  /// Tsukumo's Settings at the Dock's page, asked for on the bus.
   private func openOwnSettings() {
     context.events.requestSettings(of: Self.descriptor.id)
   }

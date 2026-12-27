@@ -4,7 +4,7 @@
 import Foundation
 
 /// The meeting link in a calendar event (its URL, location or notes): Google Meet, Zoom,
-/// Microsoft Teams and Webex, NotchNook's "Join" buttons. Only https and only these
+/// Microsoft Teams and Webex, for the "Join" buttons. Only https and only these
 /// hosts, so nothing else opens with a click. Shared by the Island and the edge islands.
 public enum MeetingLink {
   private static let patterns = [

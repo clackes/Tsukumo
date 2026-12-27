@@ -3,7 +3,7 @@
 
 import AppKit
 
-/// System Settings' panes in its tile's menu, as Apple's Dock and DockFix list them:
+/// System Settings' panes in its tile's menu, as Apple's Dock lists them:
 /// each opens System Settings on that pane through its `x-apple.systempreferences`
 /// address (every pane here accepts it). Grouped as the sidebar of macOS 26.
 enum DockSettingsPanes {

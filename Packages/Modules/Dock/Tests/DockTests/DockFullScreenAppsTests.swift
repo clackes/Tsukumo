@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's full-screen app rules: an app's own choice in place of the general one.
+/// Full-screen app rules: an app's own choice in place of the general one.
 @Suite("Full-screen apps")
 struct DockFullScreenAppsTests {
   @Test("an app's rule wins over the general choice")
@@ -45,16 +45,11 @@ struct DockFullScreenAppsTests {
     #expect(settings.checksFullScreen)
   }
 
-  @Test("saved, and DockFix's rules come along")
-  func codingAndImport() throws {
+  @Test("saved")
+  func coding() throws {
     var settings = DockSettings()
     settings.fullScreenRules = ["a": .never, "b": .always]
     let data = try JSONEncoder().encode(settings)
     #expect(try JSONDecoder().decode(DockSettings.self, from: data).fullScreenRules == settings.fullScreenRules)
-    let file = #"""
-      {"items": [], "behavior": {"fullScreenAppRules": {"a": "hidden", "b": "onReveal", "c": "visible", "d": "odd"}}}
-      """#
-    let imported = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings
-    #expect(imported.fullScreenRules == ["a": .never, "b": .atEdge, "c": .always])
   }
 }

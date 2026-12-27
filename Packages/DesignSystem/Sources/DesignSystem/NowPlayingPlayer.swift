@@ -29,7 +29,7 @@ enum NowPlayingClock {
   }
 }
 
-/// DockFix's player, opened by a click on Now Playing's cover or titles (DESIGN.md
+/// The player, opened by a click on Now Playing's cover or titles (DESIGN.md
 /// §2.1.8) where the widget's host has room (`showWidgetDetail`): the cover large on a
 /// background in its colour, title, artist and album, the time gone and left, the
 /// controls and the app that plays; the last track heard, stopped, once nothing plays;
@@ -222,7 +222,7 @@ struct NowPlayingPlayerContent: View {
     }
     .frame(maxWidth: .infinity)
     .disabled(!canSendCommands)
-    // NotchNook's output picker: the Mac's outputs in a menu, read when it opens.
+    // The output picker: the Mac's outputs in a menu, read when it opens.
     .overlay(alignment: .trailing) {
       control("airplayaudio", size: 13, label: "Output") { AudioOutputMenu.show() }
         .foregroundStyle(.white.opacity(0.8))

@@ -3,7 +3,7 @@
 
 import SwiftUI
 
-/// NotchNook's tray live activity: while files wait on the Shelf and nothing else is in
+/// The Shelf's live activity: while files wait on the Shelf and nothing else is in
 /// the closed notch (the lock, music, a notice), a tray and their count sit beside it.
 /// Off by default, so the notch stays closed as before.
 extension IslandModule {

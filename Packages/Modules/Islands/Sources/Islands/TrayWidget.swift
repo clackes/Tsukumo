@@ -7,7 +7,7 @@ import ModuleKit
 import Observation
 import SwiftUI
 
-/// NotchNook's File Tray in the edge islands: files dropped here wait, as bookmarks that
+/// File Tray in the edge islands: files dropped here wait, as bookmarks that
 /// follow them if they move, to be dragged out again, opened or sent with AirDrop. The
 /// files stay where they are; the tray keeps only where they are.
 @MainActor

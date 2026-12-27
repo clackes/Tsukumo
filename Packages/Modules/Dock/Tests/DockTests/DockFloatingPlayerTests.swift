@@ -8,7 +8,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's floating player: where it goes, what is kept, what comes from DockFix.
+/// Floating player: where it goes, what is kept.
 @Suite("Floating player")
 struct DockFloatingPlayerTests {
   private let main = CGRect(x: 0, y: 0, width: 1440, height: 875)
@@ -58,16 +58,5 @@ struct DockFloatingPlayerTests {
     #expect(fromNewer.floatingPlayer.layout == .pill)
     #expect(fromNewer.floatingPlayer.isOpen)
     #expect(DockProfiles.settings(loading: DockSettings(), over: settings).floatingPlayer == settings.floatingPlayer)
-  }
-
-  @Test("DockFix's shape comes along; it is not opened by it")
-  func imported() throws {
-    let json = #"{"items": [], "behavior": {"floatingPlayerLayout": "card"}}"#
-    let result = try #require(DockFixImport.read(Data(json.utf8), over: DockSettings()))
-    #expect(result.settings.floatingPlayer.layout == .card)
-    #expect(!result.settings.floatingPlayer.isOpen)
-    let unknown = #"{"items": [], "behavior": {"floatingPlayerLayout": "orb"}}"#
-    let kept = try #require(DockFixImport.read(Data(unknown.utf8), over: DockSettings()))
-    #expect(kept.settings.floatingPlayer.layout == .pill)
   }
 }

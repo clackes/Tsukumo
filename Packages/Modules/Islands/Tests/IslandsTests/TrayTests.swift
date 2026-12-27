@@ -6,7 +6,7 @@ import Testing
 
 @testable import Islands
 
-/// NotchNook's File Tray in the edge islands.
+/// File Tray in the edge islands.
 @Suite("Tray")
 @MainActor
 struct TrayTests {

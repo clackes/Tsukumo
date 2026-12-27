@@ -4,8 +4,7 @@
 import DesignSystem
 import SwiftUI
 
-/// Settings → Dock → Profiles: times when a profile comes in by itself, on chosen days
-/// (DockFix's schedule).
+/// Settings → Dock → Profiles: times when a profile comes in by itself, on chosen days.
 struct DockScheduleRows: View {
   let module: DockModule
   let profiles: DockProfiles

@@ -10,7 +10,7 @@ public enum DockEdge: String, Codable, CaseIterable, Sendable {
   case bottom, left, right
 }
 
-/// What a click on an app tile does (phase 3; DockFix's choices, minus window previews).
+/// What a click on an app tile does (phase 3).
 /// Show All Windows is Mission Control's App Exposé for the app (23 Dec 2026).
 enum DockClickAction: String, Codable, CaseIterable, Sendable {
   case bringForward, hide, minimize, hideOthers, showAllWindows, showInFinder, quit, nothing
@@ -19,7 +19,7 @@ enum DockClickAction: String, Codable, CaseIterable, Sendable {
 typealias DockWidgetAccent = WidgetAccent
 
 /// What a click on a widget with more to show does: a clock or a date, Activity, Now
-/// Playing. DockFix's clock offers "Show Calendar", "Open Calendar" and "None".
+/// Playing.
 enum DockWidgetClick: String, Codable, CaseIterable, Sendable {
   /// The month, Activity or the player in a popover over the tile.
   case showDetail
@@ -28,7 +28,7 @@ enum DockWidgetClick: String, Codable, CaseIterable, Sendable {
   case nothing
 }
 
-/// The dock in full-screen apps, DockFix's three choices.
+/// The dock in full-screen apps.
 enum DockFullScreen: String, Codable, CaseIterable, Sendable {
   /// Not over full-screen apps.
   case never
@@ -38,25 +38,24 @@ enum DockFullScreen: String, Codable, CaseIterable, Sendable {
   case always
 }
 
-/// What the user chooses in Settings → Dock (DESIGN.md §2.2.3, phase 1). Ranges and
-/// defaults are DockFix's, measured on 21 Dec 2026 (Docs/RESEARCH-NOTCHNOOK-DOCKFIX.md).
+/// What the user chooses in Settings → Dock (DESIGN.md §2.2.3, phase 1).
 struct DockSettings: Codable, Equatable, Sendable {
   static let iconSizeRange: ClosedRange<Double> = 28...96
   static let amountRange: ClosedRange<Double> = 1.0...2.2
   static let reachRange: ClosedRange<Double> = 1...4
   static let distanceRange: ClosedRange<Double> = 0...40
   static let widgetOpacityRange: ClosedRange<Double> = 0...0.6
-  /// DockFix's auto-hide delays: reveal none…1 s, hide none…3 s (none by default).
+  /// Auto-hide delays: reveal none…1 s, hide none…3 s (none by default).
   static let revealDelayRange: ClosedRange<Double> = 0...1
   static let hideDelayRange: ClosedRange<Double> = 0...3
-  /// DockFix's reveal and hide speeds: 0.25× to instant (the top of the range), 1× by default.
+  /// Reveal and hide speeds: 0.25× to instant (the top of the range), 1× by default.
   static let speedRange: ClosedRange<Double> = 0.25...4
-  /// DockFix's item spacing and content padding, in points (6 and 10 by default in both).
+  /// Item spacing and content padding, in points (6 and 10 by default).
   static let spacingRange: ClosedRange<Double> = 0...20
   static let paddingRange: ClosedRange<Double> = 4...20
   /// How long the pointer rests on an app before its windows' previews show.
   static let previewDelayRange: ClosedRange<Double> = 0...2
-  /// DockFix's reveal sensitivity: how deep the band at the edge is, in points.
+  /// Reveal sensitivity: how deep the band at the edge is, in points.
   static let sensitivityRange: ClosedRange<Double> = 1...20
 
   var edge = DockEdge.bottom
@@ -68,7 +67,7 @@ struct DockSettings: Codable, Equatable, Sendable {
   var reach = 2.0
   /// Gap between the bar and the screen edge.
   var distance = 8.0
-  /// Where the bar sits along its edge, DockFix's axis position: 0 at the start (left,
+  /// Where the bar sits along its edge: 0 at the start (left,
   /// or top on a side edge), 0.5 in the middle, 1 at the end.
   var position = 0.5
   /// When the bar is longer than the edge: smaller icons, or what does not fit left out.
@@ -80,47 +79,47 @@ struct DockSettings: Codable, Equatable, Sendable {
   var titleSize = DockTitleSize.medium
   var bounces = true
   /// The bar slides off the screen while the pointer is elsewhere and comes back when
-  /// it reaches the edge, as Apple's and DockFix's docks can (off by default in both).
+  /// it reaches the edge, as Apple's Dock can (off by default).
   var autoHides = false
   /// Extra wait, in seconds, before the bar comes back and before it goes.
   var revealDelay = 0.0
   var hideDelay = 0.0
   var revealSpeed = 1.0
   var hideSpeed = 1.0
-  /// How close to the edge the pointer must get to bring the bar back: 3 pt, as macOS
-  /// and DockFix by default; wider is easier to summon by accident.
+  /// How close to the edge the pointer must get to bring the bar back: 3 pt, as macOS;
+  /// wider is easier to summon by accident.
   var revealSensitivity = 3.0
   var fullScreen = DockFullScreen.atEdge
   /// Apps with their own choice in full screen (DockFullScreenApps.swift), by bundle id.
   var fullScreenRules: [String: DockFullScreen] = [:]
-  /// Apps that never get a tile, even while they run (DockFix's Hidden Apps).
+  /// Apps that never get a tile, even while they run.
   var hiddenApps: [String] = []
   var hidesSystemDock = true
   /// Stretches the hidden Dock's arrival to a minute while a full-screen app is in front.
   var hidesInFullScreen = false
-  /// The edge Apple's hidden Dock waits at (DockFix's "Position of Apple's Dock"); nil
+  /// The edge Apple's hidden Dock waits at ("Position of Apple's Dock"); nil
   /// follows the bar's edge, as before.
   var systemDockEdge: DockEdge?
-  /// The screen the bar is on (DockFix's "Display"): the one with the menu bar by default.
+  /// The screen the bar is on ("Display"): the one with the menu bar by default.
   var screen = DockDisplayChoice()
-  /// Opacity of the white behind each widget (DockFix's default: 20%).
+  /// Opacity of the white behind each widget (default: 20%).
   var widgetOpacity = 0.2
   var widgetAccent = DockWidgetAccent.own
   var widgetClick = DockWidgetClick.showDetail
-  /// Now Playing shows sound levels in place of the progress (DockFix's "levels").
+  /// Now Playing shows sound levels in place of the progress ("levels").
   var nowPlayingLevels = false
-  /// Now Playing on the widgets' background, not its cover's colours (DockFix's "Glass").
+  /// Now Playing on the widgets' background, not its cover's colours ("Glass").
   var nowPlayingGlass = false
-  /// The app Now Playing opens while nothing plays (DockFix's "preferred music app").
+  /// The app Now Playing opens while nothing plays ("preferred music app").
   var musicApp = MusicApp.automatic
-  /// DockFix's clock options for the clock widgets in the bar.
+  /// Clock options for the clock widgets in the bar.
   var clockStyle = DockClockStyle()
-  /// Now Playing's long titles slide (DockFix's "scroll", on there); its progress line shows.
+  /// Now Playing's long titles slide; its progress line shows.
   var nowPlayingScrolls = true
   var nowPlayingProgress = true
-  /// DockFix's floating player: its shape and whether it is open.
+  /// Floating player: its shape and whether it is open.
   var floatingPlayer = DockFloatingPlayerSettings()
-  /// DockFix's menu bar player: the song in the menu bar, the player under it.
+  /// Menu bar player: the song in the menu bar, the player under it.
   var menuBarPlayer = DockMenuBarPlayerSettings()
   /// Activity Monitor's tile: its own icon (as before) or a live reading.
   var activityIcon = DockActivityIcon.appIcon
@@ -133,45 +132,44 @@ struct DockSettings: Codable, Equatable, Sendable {
   var showsWindowsInMenu = true
   /// The groups of an app's menu, their order and the ones turned off (DockAppMenu.swift).
   var appMenu = DockAppMenuLayout()
-  /// Bringing an app forward brings all its windows, as Apple's Dock (DockFix's "Bring
-  /// all windows forward", on by default); off, only its main and key windows.
+  /// Bringing an app forward brings all its windows, as Apple's Dock; off, only its main and key windows.
   var bringsAllWindows = true
-  /// Scrolling up on a running app's icon shows its windows in App Exposé (DockFix's
-  /// "Scroll up to reveal windows", off by default).
+  /// Scrolling up on a running app's icon shows its windows in App Exposé (off
+  /// by default).
   var scrollShowsWindows = false
-  /// Open disk images beside the Trash (DockFix's "Show open disk images", off by default).
+  /// Open disk images beside the Trash.
   var showsDiskImages = false
   /// How each folder in the dock lists its files, by path.
   var folderSorts: [String: DockFolderSort] = [:]
   /// How each folder opens, by path: a grid when missing.
   var folderStyles: [String: DockFolderStyle] = [:]
-  /// The browser each website opens in, by address (DockFix's website "browser"): a
+  /// The browser each website opens in, by address: a
   /// bundle identifier; the default browser when missing.
   var linkBrowsers: [String: String] = [:]
   /// Apps' badges, read from Apple's hidden Dock (phase 4, needs Accessibility).
   var showsBadges = true
-  /// The badges' look, as DockFix's: count or dot, where the count stops, the outline.
+  /// The badges' look: count or dot, where the count stops, the outline.
   var badgeStyle = DockBadgeStyle.count
   var badgeCap = DockBadgeCap.ninetyNine
   var badgeBorder = true
-  /// An app's icon jumps once when its badge grows (DockFix's default).
+  /// An app's icon jumps once when its badge grows (default).
   var badgeBounces = true
-  /// The badge's corner, size and colour (nil: the system's red), as DockFix's.
+  /// The badge's corner, size and colour (nil: the system's red).
   var badgeCorner = DockBadgeCorner.automatic
   var badgeScale = 1.0
   var badgeColor: String?
   static let badgeScaleRange: ClosedRange<Double> = 0.6...1.6
   /// Apps whose badge differs from the rest, chosen from their menu.
   var badgeOverrides: [String: DockBadgeOverride] = [:]
-  /// DockFix's "distinguish frontmost" and "distinguish hidden" (off by default in both).
+  /// The front app and hidden apps are marked (both off by default).
   var marksFrontApp = false
   var marksHiddenApps = false
-  /// A hidden app's icon while hidden apps are marked: opacity and grey (DockFix's
-  /// hidden icon: 50%, in colour).
+  /// A hidden app's icon while hidden apps are marked: opacity and grey (50%,
+  /// in colour, by default).
   var hiddenIconOpacity = 0.5
   var hiddenIconGray = false
   static let iconOpacityRange: ClosedRange<Double> = 0.1...1
-  /// DockFix's "distinguish minimized" (off by default): apps with every window
+  /// Marks minimised apps (off by default): apps with every window
   /// minimised get a fainter mark, and their icon as chosen (as it is by default).
   var marksMinimizedApps = false
   var minimizedIconOpacity = 1.0
@@ -187,9 +185,9 @@ struct DockSettings: Codable, Equatable, Sendable {
   /// asks from time to time to confirm it at the first capture, and a hover alone should
   /// not bring up a system prompt.
   var showsPreviews = false
-  /// DockFix's preview delay is 0.4 s; Tsukumo's has been 0.6 s.
+  /// How long the pointer rests on a tile before its previews show.
   var previewDelay = 0.6
-  /// The buttons on a window's preview, all three by default, as in DockFix.
+  /// The buttons on a window's preview, all three by default.
   var previewControls = DockWindowAction.allCases
 
   init() {}
@@ -338,7 +336,7 @@ struct DockSettings: Codable, Equatable, Sendable {
   }
 
   /// The geometry the bar is laid out with. `icon` may be smaller than `iconSize` when
-  /// the dock would not fit on the screen (scale to fit, DockFix's default).
+  /// the dock would not fit on the screen (scale to fit, the default).
   func metrics(icon: Double? = nil) -> DockMetrics {
     DockMetrics(
       icon: icon ?? iconSize, spacing: spacing, padding: padding, dividerWidth: 12,

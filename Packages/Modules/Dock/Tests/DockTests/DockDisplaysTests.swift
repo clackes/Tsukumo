@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "Display": the screen the dock is on.
+/// "Display": the screen the dock is on.
 @Suite("The dock's screen")
 struct DockDisplaysTests {
   private let main = DockScreen(id: 1, uuid: "A", name: "Built-in", frame: CGRect(x: 0, y: 0, width: 1440, height: 900))
@@ -81,7 +81,7 @@ struct DockDisplaysTests {
     #expect(DockDisplays.choice(forTag: "primary", screens: screens, previous: chosen) == DockDisplayChoice())
   }
 
-  @Test("saved, kept across profiles, and DockFix's choice comes along")
+  @Test("saved, and kept across profiles")
   func saved() throws {
     let old = try JSONDecoder().decode(DockSettings.self, from: Data("{}".utf8))
     #expect(old.screen == DockDisplayChoice())
@@ -93,8 +93,5 @@ struct DockDisplaysTests {
     let builtIn = try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(settings))
     #expect(builtIn.screen.display == .builtIn)
     #expect(DockProfiles.settings(loading: DockSettings(), over: settings).screen == settings.screen)
-    let json = #"{"items": [], "behavior": {"displayMode": "pointer"}}"#
-    let result = try #require(DockFixImport.read(Data(json.utf8), over: DockSettings()))
-    #expect(result.settings.screen.display == .pointer)
   }
 }

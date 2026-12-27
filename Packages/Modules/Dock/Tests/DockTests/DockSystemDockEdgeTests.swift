@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "Position of Apple's Dock": where the hidden system Dock waits.
+/// "Position of Apple's Dock": where the hidden system Dock waits.
 @Suite("Apple's Dock's edge")
 struct DockSystemDockEdgeTests {
   @Test("it follows the bar by default; a chosen edge wins")

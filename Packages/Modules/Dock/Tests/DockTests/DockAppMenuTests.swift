@@ -7,11 +7,11 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's Context Menus: an app's menu in groups, each on or off, in the user's order.
+/// Context Menus: an app's menu in groups, each on or off, in the user's order.
 @Suite("App menu sections")
 @MainActor
 struct DockAppMenuTests {
-  @Test("DockFix's order, every group on, by default")
+  @Test("the default order, every group on")
   func defaults() {
     let layout = DockAppMenuLayout()
     #expect(layout.shown == [.windows, .appCommands, .windowActions, .quit, .keep, .badge, .icon])
@@ -67,19 +67,6 @@ struct DockAppMenuTests {
     DockAppMenuLayout.append(second, to: menu)
     #expect(menu.items.map(\.isSeparatorItem) == [false, true, false])
     #expect(menu.items.map(\.title) == ["Window", "", "Quit"])
-  }
-
-  @Test("DockFix's order comes along; its empty list leaves the menu as it is")
-  func imported() throws {
-    let file = #"""
-      {"items": [], "behavior": {"appMenuSectionOrder": ["customIcon", "windows", "recentFiles", "windowList"]}}
-      """#
-    let layout = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings.appMenu
-    #expect(layout.order == [.icon, .windowActions, .quit, .keep, .badge, .windows, .appCommands])
-    var settings = DockSettings()
-    settings.appMenu.set(.quit, on: false)
-    let empty = #"{"items": [], "behavior": {"appMenuSectionOrder": []}}"#
-    #expect(try #require(DockFixImport.read(Data(empty.utf8), over: settings)).settings.appMenu == settings.appMenu)
   }
 
   @Test("Force Quit and Hide Others take their item's place while Option is held")

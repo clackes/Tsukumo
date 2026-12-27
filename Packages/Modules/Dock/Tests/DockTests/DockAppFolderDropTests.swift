@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix 5.4: an app dragged onto an app folder goes in; drops land where the tiles
+/// An app dragged onto an app folder goes in; drops land where the tiles
 /// are drawn, at an end of a full-width bar or scrolled.
 @Suite("Drops onto app folders and along the bar")
 @MainActor

@@ -15,7 +15,7 @@ extension IslandModule {
   }
 }
 
-/// NotchNook's peek on song change: under the notch band, the cover, the title and the
+/// Peek on song change: under the notch band, the cover, the title and the
 /// artist of the track that just started, for as long as the track activity lasts.
 struct IslandTrackPeekRow: View {
   let media: NowPlaying?
@@ -29,7 +29,7 @@ struct IslandTrackPeekRow: View {
       Color.clear.frame(height: notchHeight)
       HStack(spacing: 10) {
         cover
-        // Long titles slide to show their end, as NotchNook's live activities.
+        // Long titles slide to show their end.
         VStack(alignment: .leading, spacing: 1) {
           MarqueeText(media?.title ?? "", font: .system(size: 12.5, weight: .semibold))
           MarqueeText(media?.artist ?? "", font: .system(size: 11))

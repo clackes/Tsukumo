@@ -7,12 +7,12 @@ import MediaKit
 import ModuleKit
 import SwiftUI
 
-/// DockFix's menu bar player sizes: "Compact shows the cover. Full adds the song."
+/// Menu bar player sizes: "Compact shows the cover. Full adds the song."
 enum DockMenuBarPlayerSize: String, Codable, CaseIterable, Sendable {
   case compact, full
 }
 
-/// DockFix's menu bar player as chosen: off by default, compact.
+/// Menu bar player as chosen: off by default, compact.
 struct DockMenuBarPlayerSettings: Codable, Equatable, Sendable {
   var isOn = false
   var size = DockMenuBarPlayerSize.compact

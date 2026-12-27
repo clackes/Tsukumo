@@ -3,7 +3,7 @@
 
 import AppKit
 
-/// DockFix's "Scroll" overflow: the icons keep their size and the tiles scroll inside a
+/// "Scroll" overflow: the icons keep their size and the tiles scroll inside a
 /// bar as long as the room, with two fingers along the bar or a mouse's wheel. Pure, so
 /// it is tested.
 enum DockScroll {

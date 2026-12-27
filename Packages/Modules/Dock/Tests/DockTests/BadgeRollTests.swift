@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's rolling digits on the badges.
+/// Rolling digits on the badges.
 @Suite("Rolling badge digits")
 struct BadgeRollTests {
   @Test("a growing count rolls up, a shrinking one down, anything else fades")

@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// "Never Show in Dock" (DockFix's Hidden Apps).
+/// "Never Show in Dock".
 @Suite("Dock hidden apps")
 @MainActor
 struct DockHiddenAppsTests {

@@ -17,7 +17,7 @@ struct DockDrag {
   var destination: Int
   /// Dropped now, it would leave the dock (off the bar, or over the Trash).
   var removes = false
-  /// Dropped now, the app would go into this app folder (DockFix 5.4).
+  /// Dropped now, the app would go into this app folder.
   var intoFolder: String?
 
   /// Over the middle half of a tile: a drop there goes into it, not beside it.
@@ -237,7 +237,7 @@ extension DockBarView {
 
   // MARK: Focus
 
-  /// Eases the magnification in (about 200 ms) or out (about 250 ms), as DockFix's.
+  /// Eases the magnification in (about 200 ms) or out (about 250 ms).
   /// The display link lives only for that time (DESIGN.md §5.2 rule 4).
   func animateFocus(to target: Double) {
     if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || content.metrics.amount <= 1 {

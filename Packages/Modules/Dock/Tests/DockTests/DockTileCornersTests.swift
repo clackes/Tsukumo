@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's tile corners: one radius for the widgets' tiles and the drawn plates.
+/// Tile corners: one radius for the widgets' tiles and the drawn plates.
 @Suite("Tile corners")
 @MainActor
 struct DockTileCornersTests {
@@ -50,13 +50,6 @@ struct DockTileCornersTests {
     #expect(try Self.alpha(round, x: 64, y: 30) > 200)
     let folder = try #require(DockAppFolder.image(icons: [], pixels: 128, corner: 0))
     #expect(try Self.alpha(folder, x: 14, y: 14) > 50)
-  }
-
-  @Test("DockFix's tile corners come along")
-  func imported() throws {
-    let file = #"{"items": [], "theme": {"tileCornerRadius": 10}}"#
-    let look = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings.look
-    #expect(look.tileCorners == 10)
   }
 
   /// The alpha at a pixel, counted from the top left.

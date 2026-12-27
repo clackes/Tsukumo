@@ -51,7 +51,7 @@ final class DockBarView: NSView {
   var onSettle: (() -> Void)?
   /// A click on a tile, with the modifiers it carried (none from Accessibility).
   var onClick: ((DockTile, NSEvent.ModifierFlags) -> Void)?
-  /// Scrolling up on a running app's tile (DockFix's "Scroll up to reveal windows").
+  /// Scrolling up on a running app's tile ("Scroll up to reveal windows").
   var onScrollUp: ((DockTile) -> Void)?
   var scrollReveal = ScrollReveal()
   var menuProvider: ((DockTile) -> NSMenu?)?
@@ -312,7 +312,7 @@ final class DockBarView: NSView {
     let isTarget = drag?.intoFolder.map(DockAppFolder.tileID) == tile.id
     layers.icon.opacity = pressedTileID == tile.id || isTarget ? 0.7 : Float(tile.iconOpacity)
     placeBadge(tile.badge, bundleID: tile.bundleID, layers: layers)
-    // A hidden app gets DockFix's ring; the front app a larger, opaque mark (or their own).
+    // A hidden app gets a ring; the front app a larger, opaque mark (or their own).
     let mark = content.look.mark(front: tile.isFrontmost, hidden: tile.isAppHidden, minimized: tile.isAppMinimized)
     let picture = mark.style == .image ? markPicture.picture(at: content.look.markImage) : nil
     guard tile.isRunning,
@@ -330,7 +330,7 @@ final class DockBarView: NSView {
   }
 
   /// A spacer is empty room. While the pointer is on it, or a tile is being dragged,
-  /// its outline shows (DockFix shows spacers as outlines while editing), so it can
+  /// its outline shows, so it can
   /// be found for its menu.
   private func placeSpacer(_ tile: DockTile, rect: CGRect, layers: TileLayers, color: CGColor) {
     layers.dot.isHidden = true

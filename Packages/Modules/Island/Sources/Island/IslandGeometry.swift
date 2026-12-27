@@ -19,11 +19,9 @@ enum IslandPresentation: String, Sendable, CaseIterable {
   case hud
   /// Pointer over the closed notch in click mode: a little larger, a hint that a click opens it.
   case peek
-  /// A card under the notch with the new track's cover, title and artist (NotchNook's
-  /// peek on song change).
+  /// A card under the notch with the new track's cover, title and artist.
   case trackPeek
-  /// A card under the notch for an alert with buttons (NotchNook's cards: "Timer
-  /// finished" with Repeat and Stop).
+  /// A card under the notch for an alert with buttons.
   case alertCard
   /// Open panel with the controls.
   case expanded
@@ -40,9 +38,9 @@ enum IslandActivity: Equatable, Sendable {
   case hud(kind: HUDKind, level: Float, muted: Bool)
   /// A notice from another module (`NotchAlert`): a finished timer.
   case alert(NotchAlert)
-  /// Files waiting on the Shelf, at rest (NotchNook's tray live activity).
+  /// Files waiting on the Shelf, at rest.
   case shelf(count: Int)
-  /// Browser downloads under way, at rest (NotchNook's downloads live activity).
+  /// Browser downloads under way, at rest.
   case download(DownloadSummary)
 
   var isHUD: Bool {
@@ -92,7 +90,7 @@ enum IslandGeometry {
   /// Height of the song text row under the notch.
   static let lyricsRowHeight: CGFloat = 28
   static let lyricsMinWidth: CGFloat = 340
-  /// NotchNook's quick peek is 315×77 pt: the card's width, and its row under a 32 pt notch.
+  /// The quick peek is 315×77 pt: the card's width, and its row under a 32 pt notch.
   static let trackPeekWidth: CGFloat = 315
   static let trackPeekRowHeight: CGFloat = 45
   /// An alert card is wider, for its title and two buttons side by side.
@@ -162,7 +160,7 @@ enum IslandGeometry {
         height: notch.height + lyricsRowHeight
       )
     case .expanded:
-      // NotchNook's open width and height offsets; never narrower than the notch.
+      // Open width and height offsets; never narrower than the notch.
       let body = max(max(notch.width + earWidth * 2, expandedMinWidth) + offsets.clamped.openWidth, notch.width)
       size = CGSize(
         width: body + shoulderRadius * 2,

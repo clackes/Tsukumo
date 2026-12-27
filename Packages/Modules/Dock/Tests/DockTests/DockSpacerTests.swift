@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// Spacers: empty room in the dock, as DockFix's (`spacer`, width in icons).
+/// Spacers: empty room in the dock, its width in icons.
 @Suite("Dock spacers")
 @MainActor
 struct DockSpacerTests {

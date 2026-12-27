@@ -6,7 +6,7 @@ import DesignSystem
 import Foundation
 
 /// The bar's material (phase 5): Liquid Glass, the clearer glass, a plain colour, or
-/// DockFix's 3D Shelf, a floor without a panel (DockShelf.swift).
+/// The 3D Shelf, a floor without a panel (DockShelf.swift).
 enum DockBarStyle: String, Codable, CaseIterable, Sendable {
   case glass, clear, solid, shelf
 }
@@ -16,7 +16,7 @@ enum DockIconShape: String, Codable, CaseIterable, Sendable {
   case system, circle
 }
 
-/// How open apps are marked, as DockFix's indicator styles: a dot under the icon, a
+/// How open apps are marked: a dot under the icon, a
 /// ring, a short bar, a plate or a card behind the icon, a picture of the user's, or
 /// nothing.
 enum DockIndicator: String, Codable, CaseIterable, Sendable {
@@ -24,16 +24,16 @@ enum DockIndicator: String, Codable, CaseIterable, Sendable {
 }
 
 /// How the bar looks (DESIGN.md §2.2.3, phase 5). Kept in the settings, and saved as a
-/// theme file to share (`DockThemeFile`). DockFix's choices, measured on 21 Dec 2026:
+/// theme file to share (`DockThemeFile`). The choices:
 /// a tint, opacity, a border and corners from 0 to 40 pt (22 by default).
 struct DockLook: Codable, Equatable, Sendable {
   static let opacityRange: ClosedRange<Double> = 0.3...1
   static let cornerRange: ClosedRange<Double> = 0...40
   static let markOpacityRange: ClosedRange<Double> = 0.1...1
   static let markSizeRange: ClosedRange<Double> = 0.5...2
-  /// DockFix's tile corners, from square to round at its standard 52 pt tile.
+  /// Tile corners, from square to round at the standard 52 pt tile.
   static let tileCornerRange: ClosedRange<Double> = 0...26
-  /// A minimised app's mark against an open one's, as DockFix's defaults: 25% and 55%.
+  /// A minimised app's mark against an open one's: 25% and 55%.
   static let minimizedMarkShare = 0.25 / 0.55
 
   var style = DockBarStyle.glass
@@ -45,10 +45,10 @@ struct DockLook: Codable, Equatable, Sendable {
   var border = false
   var iconShape = DockIconShape.system
   var indicator = DockIndicator.dot
-  /// A second tint, for DockFix's two-tone bar: the tint runs into it along the bar.
+  /// A second tint, for a two-tone bar: the tint runs into it along the bar.
   /// Nil (or no tint) for one colour.
   var tintEnd: String?
-  /// The open apps' mark, as DockFix's indicator appearance: its colour (`#RRGGBB`; nil
+  /// The open apps' mark: its colour (`#RRGGBB`; nil
   /// for the bar's ink, dark on a light bar and light on a dark one), its opacity and
   /// its size against the usual one.
   var markColor: String?
@@ -57,7 +57,7 @@ struct DockLook: Codable, Equatable, Sendable {
   /// The Image mark's picture: Tsukumo's copy of the file the user chose. Without one
   /// the mark is a dot. It stays on this Mac: theme and profile files leave it out.
   var markImage: String?
-  /// DockFix's full-width bar: the glass runs edge to edge (less the distance from the
+  /// Full-width bar: the glass runs edge to edge (less the distance from the
   /// screen's ends) and the tiles sit at its start, middle or end.
   var fullWidth = false
   var alignment = DockAlignment.center
@@ -65,7 +65,7 @@ struct DockLook: Codable, Equatable, Sendable {
   var frontMark = DockStateMark()
   var hiddenMark = DockStateMark.hiddenDefault
   var minimizedMark = DockStateMark()
-  /// DockFix's tile corners: one radius, in points at the standard tile's side, for
+  /// Tile corners: one radius, in points at the standard tile's side, for
   /// the widgets' tiles and the plates Tsukumo draws (app folders, websites). Nil
   /// keeps each one's own. Apps' icons keep theirs: macOS draws their corners.
   var tileCorners: Double?
@@ -127,7 +127,7 @@ struct DockLook: Codable, Equatable, Sendable {
   }
 
   /// The open apps' mark's colour: its own, or the bar's `ink`, at the mark's opacity;
-  /// fully opaque for the app in front (DockFix's front mark), fainter for an app with
+  /// fully opaque for the app in front, fainter for an app with
   /// every window minimised.
   func markInk(over ink: CGColor, front: Bool = false, minimized: Bool = false) -> CGColor {
     self.ink(mark(front: front, hidden: false, minimized: minimized), over: ink)
@@ -197,16 +197,6 @@ struct DockThemeFile: Codable, Equatable, Sendable {
 /// the top on a side edge.
 enum DockAlignment: String, Codable, CaseIterable, Sendable {
   case leading, center, trailing
-
-  /// DockFix's names; "left"/"top" and "right"/"bottom" read as the ends too.
-  init?(dockFix name: String) {
-    switch name {
-    case "leading", "start", "left", "top": self = .leading
-    case "center", "middle": self = .center
-    case "trailing", "end", "right", "bottom": self = .trailing
-    default: return nil
-    }
-  }
 
   /// Where the tiles start along the view: in the middle, or at an end of the bar of
   /// `barLength` (itself in the middle of the view). Pure, so it is tested.

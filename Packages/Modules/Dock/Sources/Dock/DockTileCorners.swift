@@ -4,12 +4,12 @@
 import DesignSystem
 import SwiftUI
 
-/// DockFix's tile corners: "the corner of everything in the dock: widget tiles,
+/// Tile corners: "the corner of everything in the dock: widget tiles,
 /// generated plates and app icons alike". Tsukumo rounds its widgets' tiles and the
 /// plates it draws; apps' icons keep the corners macOS gives them, which a smaller
 /// radius could not square.
 extension DockSettings {
-  /// DockFix's default, at its standard 52 pt tile.
+  /// The default, at the standard 52 pt tile.
   static let defaultTileCorners = 14.0
 
   /// The plates' corners as a share of their side.

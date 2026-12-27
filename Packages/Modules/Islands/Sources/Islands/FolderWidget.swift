@@ -9,7 +9,7 @@ import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// `islands.folder` (DESIGN.md §2.1.6, from DockFix): the newest files of a folder the
+/// `islands.folder` (DESIGN.md §2.1.6): the newest files of a folder the
 /// user chose. The folder is read only while a Folder widget is on screen, off the main
 /// thread, and again when it changes (a kqueue source on the folder, no polling).
 @MainActor

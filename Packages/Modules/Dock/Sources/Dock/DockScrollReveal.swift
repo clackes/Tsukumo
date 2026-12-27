@@ -3,7 +3,7 @@
 
 import AppKit
 
-/// DockFix's "Scroll up to reveal windows": scrolling up on a running app's icon, with
+/// "Scroll up to reveal windows": scrolling up on a running app's icon, with
 /// a wheel or two fingers, shows its windows (App Exposé), once per gesture. A
 /// trackpad's gesture runs from its start to its end, its momentum left out; a wheel
 /// has no phases, so a pause ends its gesture.

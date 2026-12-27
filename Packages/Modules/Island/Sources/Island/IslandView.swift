@@ -58,28 +58,26 @@ public final class IslandModel {
   public internal(set) var showTrackChanges = true
   /// The track change as a card under the notch (cover, title, artist) instead of beside it.
   public internal(set) var trackChangePeeks = false
-  /// Seconds paused music stays in the closed notch (NotchNook's idle timeout), and
+  /// Seconds paused music stays in the closed notch, and
   /// whether it is staying now.
   public internal(set) var idleTimeout = 10.0
   var musicLingers = false
-  /// The music leaves the closed notch while the app playing it is in front
-  /// (NotchNook's option, off by default); `frontAppID` is that app's bundle id.
+  /// The music leaves the closed notch while the app playing it is in front; `frontAppID` is that app's bundle id.
   public internal(set) var hidesMusicInFront = false
-  /// Out of sight while a full-screen app is in front (NotchNook's option, off).
+  /// Out of sight while a full-screen app is in front.
   public internal(set) var hidesInFullScreen = false
   var frontAppID: String?
   /// Seconds before the island opens on hover, and before it closes once the pointer
   /// has left (`IslandHoverDelays`).
   public internal(set) var openDelay = 0.0
   public internal(set) var closeDelay = 0.0
-  /// A horizontal swipe on the closed island changes track (NotchNook's default: on),
+  /// A horizontal swipe on the closed island changes track (default: on),
   /// the other way round when inverted.
   public internal(set) var swipeChangesTrack = true
   public internal(set) var invertsTrackSwipe = false
   public internal(set) var shelfEnabled = true
   public internal(set) var calendarEnabled = false
-  /// Minutes before an event the island announces it, and only meetings with a link
-  /// (NotchNook's countdown and its "only meetings" switch).
+  /// Minutes before an event the island announces it, and only meetings with a link.
   public internal(set) var eventLeadMinutes = 5
   public internal(set) var eventsNeedLink = false
   /// Points added to the open island and the closed notch (`IslandSizeOffsets`).
@@ -88,7 +86,7 @@ public final class IslandModel {
   public internal(set) var haloEnabled = false
   /// What the island is made of outside the notch's line (IslandLookSection.swift).
   var look = IslandLook.notch
-  /// NotchNook's animation speed (IslandAnimationSpeed.swift).
+  /// Animation speed (IslandAnimationSpeed.swift).
   var animationSpeed = IslandAnimationSpeed.standard
   /// Wave, colored bars or still symbol next to the artwork while playing.
   public internal(set) var playbackIndicator: IslandPlaybackIndicator = .waveform
@@ -100,7 +98,7 @@ public final class IslandModel {
   public internal(set) var downloadActivityEnabled = false
   /// Ring, file icon or bar (IslandDownloadStyle.swift).
   var downloadStyle = IslandDownloadStyle.ring
-  /// NotchNook's Pocket (IslandPocket.swift): on, and how wide a shake opens it (0...2).
+  /// Pocket (IslandPocket.swift): on, and how wide a shake opens it (0...2).
   public internal(set) var pocketEnabled = false
   var pocketSensitivity = 1.0
   var download: DownloadSummary?

@@ -6,7 +6,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Apps as the Clipboard shows them: the ignored ones (Passwords and Keychain Access
-/// always, plus the ones the user adds, as NotchNook's "ignored apps") and the app each
+/// always, plus the ones the user adds) and the app each
 /// copy came from.
 @MainActor
 enum ClipboardApps {

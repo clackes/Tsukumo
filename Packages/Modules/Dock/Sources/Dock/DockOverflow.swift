@@ -4,11 +4,11 @@
 import Foundation
 
 /// What the bar does when its tiles, at the icon size chosen, are longer than the
-/// screen's edge (DockFix's "overflow"): the icons get smaller until it fits, as in
+/// screen's edge ("overflow"): the icons get smaller until it fits, as in
 /// Apple's Dock, or they keep their size and what does not fit is left out, from the
 /// end (the Trash always stays, last, with the divider before it), or they keep their
-/// size and the bar runs past the screen's edge (DockFix's "unbounded"), or they keep
-/// their size and scroll inside a bar as long as the room (DockFix's "scroll").
+/// size and the bar runs past the screen's edge ("unbounded"), or they keep
+/// their size and scroll inside a bar as long as the room ("scroll").
 enum DockOverflow: String, Codable, CaseIterable, Sendable {
   case scaleToFit
   case clip

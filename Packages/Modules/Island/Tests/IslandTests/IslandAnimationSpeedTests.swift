@@ -6,7 +6,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's animation speed for the island's opening and closing.
+/// Animation speed for the island's opening and closing.
 @Suite("Island animation speed")
 @MainActor
 struct IslandAnimationSpeedTests {

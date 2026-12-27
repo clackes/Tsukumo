@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "distinguish minimized": an app with every window minimised gets a
+/// "distinguish minimized": an app with every window minimised gets a
 /// fainter mark, and its icon as chosen.
 @Suite("Minimized apps' marks")
 @MainActor
@@ -53,7 +53,7 @@ struct DockMinimizedAppsTests {
     #expect(marked["app:com.apple.Music"]?.iconOpacity == 0.5)
   }
 
-  @Test("the mark is fainter, as DockFix's 25% against 55%; the front app's stays opaque")
+  @Test("the mark is fainter; the front app's stays opaque")
   func fainter() {
     let ink = CGColor(gray: 0, alpha: 1)
     var look = DockLook()
@@ -72,16 +72,5 @@ struct DockMinimizedAppsTests {
     ]
     let apps = SystemDockItems.allMinimized(windows) { $0 == "com.apple.Safari" }
     #expect(apps == ["com.apple.Notes"])
-  }
-
-  @Test("DockFix's switch and minimised icon come along")
-  func imported() throws {
-    let file = #"""
-      {"items": [], "theme": {"distinguishMinimized": true, "minimizedIcon": {"grayscale": true, "opacity": 0.6}}}
-      """#
-    let new = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings
-    #expect(new.marksMinimizedApps)
-    #expect(new.minimizedIconOpacity == 0.6)
-    #expect(new.minimizedIconGray)
   }
 }

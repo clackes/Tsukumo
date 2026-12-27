@@ -8,7 +8,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's tray live activity: the Shelf's files beside the closed notch, at rest.
+/// Tray live activity: the Shelf's files beside the closed notch, at rest.
 @Suite("Shelf in the closed notch")
 @MainActor
 struct IslandShelfActivityTests {

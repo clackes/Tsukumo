@@ -4,7 +4,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// DockFix's app folder: apps the user picks, shown as a small grid on one tile and
+/// App folder: apps the user picks, shown as a small grid on one tile and
 /// opened as a grid of apps above it. Not a folder on disk: the dock keeps the list.
 enum DockAppFolder {
   static let defaultName = "Apps"
@@ -97,20 +97,6 @@ enum DockAppFolder {
       guard case .appFolder(let found, _, let apps) = item, found == id else { return item }
       return .appFolder(id: id, name: trimmed, apps: apps)
     }
-  }
-
-  /// DockFix's app folder: its bundle identifiers (a list, or text split by commas)
-  /// and its label.
-  static func item(fromDockFix config: [String: Any]) -> DockItem? {
-    let listed = (config["bundleIDs"] ?? config["apps"]).map { value -> [String] in
-      if let list = value as? [String] { return list }
-      return (value as? String)?.split(separator: ",").map(String.init) ?? []
-    }
-    let apps = unique((listed ?? []).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
-    guard !apps.isEmpty else { return nil }
-    let label = ((config["label"] ?? config["name"] ?? config["title"]) as? String)?
-      .trimmingCharacters(in: .whitespacesAndNewlines)
-    return .appFolder(id: UUID().uuidString, name: label.flatMap { $0.isEmpty ? nil : $0 } ?? defaultName, apps: apps)
   }
 
   private static func changing(

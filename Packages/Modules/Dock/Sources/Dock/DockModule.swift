@@ -272,21 +272,6 @@ public final class DockModule: TsukumoModule {
     refresh()
   }
 
-  /// "Use DockFix's Dock": DockFix's items and matching settings replace the dock in
-  /// use, as "Use the apps of Apple's Dock again" does. Returns how many of DockFix's
-  /// items had no match, or nil when its file cannot be read.
-  @discardableResult
-  func importDockFix() -> Int? {
-    guard let data = try? Data(contentsOf: DockFixImport.fileURL),
-      let result = DockFixImport.read(data, over: preferences)
-    else { return nil }
-    items = result.items
-    saveItems()
-    apply(result.settings)
-    refresh()
-    return result.skipped
-  }
-
   func changeItems(_ new: [DockItem]) {
     guard new != items else { return }
     items = new

@@ -46,8 +46,8 @@ extension IslandsModule {
     ) { NowPlayingWidget(size: $0, feed: feed) }
   }
 
-  /// Swivora's clocks (World Clocks, Analog Clock) and DockFix's other faces; a click on
-  /// one shows the month, as DockFix's clock does.
+  /// Swivora's clocks (World Clocks, Analog Clock) and the other faces; a click on
+  /// one shows the month.
   func registerClockWidgets(calendar: WeekCalendarModel) {
     let opens = OpensCalendar(model: calendar)
     let id = context.moduleID
@@ -68,7 +68,7 @@ extension IslandsModule {
         moduleID: id),
       in: context.resources
     ) { AnalogClockWidget(size: $0).modifier(opens) }
-    // DockFix's other faces (DESIGN.md §2.1.7).
+    // Other faces (DESIGN.md §2.1.7).
     context.widgets.register(
       WidgetDescriptor(
         id: "islands.wordclock", nameKey: "Word Clock", symbol: "textformat", sizes: [.small, .wide], moduleID: id),

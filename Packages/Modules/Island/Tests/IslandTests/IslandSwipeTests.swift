@@ -46,7 +46,7 @@ struct IslandSwipeTests {
     #expect(IslandSwipe.left.action(isOpen: false) == nil)
   }
 
-  @Test("on the closed island left and right change track, as NotchNook; invertible; pages stay pages")
+  @Test("on the closed island left and right change track; invertible; pages stay pages")
   func tracks() {
     #expect(IslandSwipe.left.action(isOpen: false, changesTrack: true) == .track(1))
     #expect(IslandSwipe.right.action(isOpen: false, changesTrack: true) == .track(-1))

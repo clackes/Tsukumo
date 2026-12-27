@@ -5,8 +5,8 @@ import DesignSystem
 import Foundation
 import ModuleKit
 
-/// "Timer finished" with Repeat and Stop as a card under the notch, as NotchNook's
-/// cards, when the strip beside the notch (which has its own card) is off. The Island
+/// "Timer finished" with Repeat and Stop as a card under the notch, when the
+/// strip beside the notch (which has its own card) is off. The Island
 /// module shows it and sends the press back on the bus; without the Island it is the
 /// usual pill on screen.
 enum TimerCard {

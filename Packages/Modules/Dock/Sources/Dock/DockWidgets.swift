@@ -88,7 +88,7 @@ struct DockWidgetContent: View {
   var showsLevels = false
   /// The tiles' corners at the catalog's size; nil for the widgets' own.
   var cornerRadius: CGFloat?
-  /// Now Playing in DockFix's Glass style.
+  /// Now Playing in the Glass style.
   var glass = false
   var musicApp = MusicApp.automatic
   var clockStyle = DockClockStyle()
@@ -115,7 +115,7 @@ struct DockWidgetContent: View {
 }
 
 /// A widget's detail over its tile: the month a clock or a date asks for, in the
-/// islands' dark look (DockFix's calendar popover is 346×474 pt, with larger type).
+/// islands' dark look.
 /// Opaque: at 90% the windows below showed through the month (23 Dec 2026).
 struct DockWidgetDetail: View {
   let content: AnyView

@@ -67,8 +67,8 @@ extension DockModule {
     changeItems(DockItems.movingSpacer(id, by: step, in: items))
   }
 
-  /// What a widget with more to show gets for a click, as the settings say (DockFix's
-  /// clock: "Show Calendar", "Open Calendar", "None"): the popover over its tile; no
+  /// What a widget with more to show gets for a click, as the settings say
+  /// ("Show Calendar", "Open Calendar", "None"): the popover over its tile; no
   /// room, so the widget opens its app; or an action that does nothing.
   func widgetDetailAction(tileID: String) -> ((AnyView) -> Void)? {
     switch preferences.widgetClick {
@@ -82,7 +82,7 @@ extension DockModule {
   static func detailKey(tileID: String) -> String { "detail:" + tileID }
 
   /// What a widget asks to show (the month, from a clock or a date) in a popover over
-  /// its tile, as DockFix's clock shows its calendar; a second click closes it.
+  /// its tile; a second click closes it.
   func toggleWidgetDetail(_ detail: AnyView, tileID: String) {
     let key = Self.detailKey(tileID: tileID)
     if popover.key == key {

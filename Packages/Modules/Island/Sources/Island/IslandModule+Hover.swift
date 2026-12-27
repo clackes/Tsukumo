@@ -6,12 +6,12 @@ import ModuleKit
 
 // MARK: - Opening on hover
 
-/// NotchNook's open delay, and how long the island stays open once the pointer has
+/// Open delay, and how long the island stays open once the pointer has
 /// left: none by default, as before.
 enum IslandHoverDelays {
   static let open: ClosedRange<Double> = 0...1
   static let close: ClosedRange<Double> = 0...2
-  /// How long paused music stays in the closed notch (NotchNook: 0…16 s, 10).
+  /// How long paused music stays in the closed notch.
   static let idle: ClosedRange<Double> = 0...16
 
   static func clampedOpen(_ value: Double) -> Double { min(max(value, open.lowerBound), open.upperBound) }
@@ -19,7 +19,7 @@ enum IslandHoverDelays {
   static func clampedIdle(_ value: Double) -> Double { min(max(value, idle.lowerBound), idle.upperBound) }
 }
 
-/// NotchNook's haptic feedback (on there by default): a light tap on a Force Touch
+/// Haptic feedback (off by default): a light tap on a Force Touch
 /// trackpad as the island opens under the pointer. macOS plays it only while a finger
 /// is on the trackpad; with a mouse nothing happens. No permission is needed.
 @MainActor

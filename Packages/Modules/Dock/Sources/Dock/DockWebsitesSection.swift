@@ -5,7 +5,7 @@ import AppKit
 import DesignSystem
 import SwiftUI
 
-/// Settings → Dock → Websites (DockFix's website items): the pages kept in the dock,
+/// Settings → Dock → Websites: the pages kept in the dock,
 /// each with a button that removes it, and a field that adds one.
 struct DockWebsitesSection: View {
   let module: DockModule

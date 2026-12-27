@@ -4,7 +4,7 @@
 import Foundation
 import ModuleKit
 
-/// NotchNook's card when AirPods or other headphones connect: under the notch, the
+/// Card when AirPods or other headphones connect: under the notch, the
 /// headphones' name with "Switch Back" (to the output that was playing) and "OK".
 enum HeadphonesCard {
   static let switchBackID = "sound.switchBack"

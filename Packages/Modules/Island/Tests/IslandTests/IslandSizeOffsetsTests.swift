@@ -15,7 +15,7 @@ struct IslandSizeOffsetsTests {
     NotchMetrics(rect: CGRect(x: 662, y: 950, width: 188, height: 32), isPhysical: true)
   }
 
-  @Test("offsets stay in NotchNook's ranges, in whole points")
+  @Test("offsets stay in their ranges, in whole points")
   func clamping() {
     let wild = IslandSizeOffsets(openWidth: 500, openHeight: -40, closedWidth: 30.4, closedHeight: .nan)
     #expect(

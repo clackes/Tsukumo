@@ -81,9 +81,9 @@ struct ClockWidget: View {
     }
   }
 
-  /// One row tall, in the dock and in the islands alike, as DockFix's clock: the time large over "23 WED", centred,
+  /// One row tall, in the dock and in the islands alike: the time large over "23 WED", centred,
   /// without the title row, which would take a third of a tile one icon tall.
-  /// DockFix's clock options (`DockClockStyle`) choose the face and what it shows.
+  /// Clock options (`DockClockStyle`) choose the face and what it shows.
   /// Once a minute, as before; each second only with seconds or the blinking colon.
   @ViewBuilder private var rowFace: some View {
     Group {
@@ -145,7 +145,7 @@ struct ClockWidget: View {
     return result
   }
 
-  /// The line under the time in the Dock, as DockFix's date styles; nil for none.
+  /// The line under the time in the Dock; nil for none.
   static func dockDate(
     _ date: Date, style: DockClockStyle.DateStyle, locale: Locale = .autoupdatingCurrent
   ) -> String? {

@@ -30,7 +30,7 @@ enum CalendarAccess: Sendable {
 enum CalendarLogic {
   /// The "in N min" activity starts at this distance from the start, by default.
   static let announceLead: TimeInterval = 5 * 60
-  /// The distances offered, in minutes, as NotchNook's countdown before an event.
+  /// The distances offered, in minutes.
   static let leadMinutes = [5, 10, 15, 30, 60]
   /// An event stays "the next one" for a while after it starts, so "Join" is still useful.
   static let graceAfterStart: TimeInterval = 10 * 60

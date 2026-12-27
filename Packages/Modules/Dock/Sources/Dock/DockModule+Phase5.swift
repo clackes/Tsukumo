@@ -17,7 +17,7 @@ extension DockModule {
   /// Previews follow the pointer on the bar; the tile's title steps aside while they show.
   func installPreviews(on bar: DockBarController) {
     bar.view.onHoverTile = { [weak self] tile, rect in self?.previews.hover(tile, anchor: rect) }
-    // DockFix's "Scroll up to reveal windows": the app's windows in App Exposé.
+    // "Scroll up to reveal windows": the app's windows in App Exposé.
     bar.view.onScrollUp = { [weak self] tile in
       guard let self, self.preferences.scrollShowsWindows, let bundleID = tile.bundleID else { return }
       self.previews.hide()
@@ -255,7 +255,7 @@ enum DockFileError: LocalizedError {
 /// so the dock keeps them if the original moves.
 enum DockCustomIcons {
   static let largestFile = 20_000_000
-  /// The Trash's picture is kept with the apps' under this name (DockFix's Trash icon).
+  /// The Trash's picture is kept with the apps' under this name.
   static let trashKey = "trash"
 
   static var folder: URL {

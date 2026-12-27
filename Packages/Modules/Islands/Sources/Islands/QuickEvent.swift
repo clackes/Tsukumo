@@ -6,8 +6,7 @@ import EventKit
 import Foundation
 import SwiftUI
 
-/// An event typed in plain words ("Lunch with Sam tomorrow at 1pm"), as DockFix's clock
-/// and NotchNook's "+ New Event" take it. The date is found by `NSDataDetector`, here
+/// An event typed in plain words ("Lunch with Sam tomorrow at 1pm"). The date is found by `NSDataDetector`, here
 /// on the Mac; what is left is the title. Without a date the event is all day on the
 /// day chosen in the month; with a day but no time, all day on that day.
 struct QuickEvent: Equatable, Sendable {

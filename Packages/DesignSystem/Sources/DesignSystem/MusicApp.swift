@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Tsukumo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
-/// The app Now Playing opens while nothing plays, DockFix's "preferred music app":
+/// The app Now Playing opens while nothing plays:
 /// Automatic is the app that played last (Music before anything has), or one chosen.
-/// The raw values are DockFix's. Pure, so it is tested.
+/// The raw values are what is saved. Pure, so it is tested.
 public enum MusicApp: String, CaseIterable, Codable, Sendable {
   case automatic, music, spotify
 

@@ -5,7 +5,7 @@ import AppKit
 import DesignSystem
 import SwiftUI
 
-/// DockFix's floating player as chosen: its shape (a pill by default) and whether it is
+/// Floating player as chosen: its shape (a pill by default) and whether it is
 /// open; open, it comes back at the next launch. Where it was left is kept apart
 /// (`DockModule.floatingOriginKey`), so moving it does not touch the dock.
 struct DockFloatingPlayerSettings: Codable, Equatable, Sendable {

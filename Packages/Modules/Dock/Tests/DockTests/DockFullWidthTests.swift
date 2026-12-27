@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's full-width bar: the glass edge to edge, the tiles at its start, middle or end.
+/// Full-width bar: the glass edge to edge, the tiles at its start, middle or end.
 @Suite("Full-width bar")
 @MainActor
 struct DockFullWidthTests {
@@ -49,14 +49,5 @@ struct DockFullWidthTests {
     #expect(try JSONDecoder().decode(DockLook.self, from: data) == look)
     let old = try JSONDecoder().decode(DockLook.self, from: Data("{}".utf8))
     #expect(!old.fullWidth && old.alignment == .center)
-  }
-
-  @Test("DockFix's full width and alignment come along")
-  func imported() throws {
-    #expect(DockAlignment(dockFix: "left") == .leading && DockAlignment(dockFix: "end") == .trailing)
-    #expect(DockAlignment(dockFix: "odd") == nil)
-    let file = #"{"items": [], "theme": {"fullWidth": true, "fullWidthAlignment": "leading"}}"#
-    let look = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings.look
-    #expect(look.fullWidth && look.alignment == .leading)
   }
 }

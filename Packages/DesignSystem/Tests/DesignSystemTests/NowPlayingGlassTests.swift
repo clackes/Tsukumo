@@ -9,7 +9,7 @@ import Testing
 
 @testable import DesignSystem
 
-/// DockFix's Now Playing styles: its cover's colours, or the widgets' glass.
+/// Now Playing styles: its cover's colours, or the widgets' glass.
 @Suite("Now Playing glass")
 @MainActor
 struct NowPlayingGlassTests {

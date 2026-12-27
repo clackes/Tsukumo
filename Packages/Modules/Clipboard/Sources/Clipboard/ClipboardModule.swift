@@ -13,7 +13,7 @@ import SwiftUI
 /// switch. Contents are read only when the counter moves and macOS allows it. From
 /// Vorssaint's inventory: copied links can lose their trackers, and the clipboard can
 /// be cleared after a delay (one one-shot timer per copy) or when the screen locks.
-/// From NotchNook's: the history's size, how long copies stay and apps whose copies
+/// Settings choose the history's size, how long copies stay and apps whose copies
 /// are never kept.
 @MainActor
 public final class ClipboardModule: TsukumoModule {

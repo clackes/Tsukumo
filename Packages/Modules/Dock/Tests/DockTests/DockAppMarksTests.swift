@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "distinguish frontmost" and "distinguish hidden": the front app's mark is
+/// "distinguish frontmost" and "distinguish hidden": the front app's mark is
 /// larger, a hidden app gets a ring and a faded icon.
 @Suite("Front and hidden apps' marks")
 @MainActor
@@ -52,12 +52,5 @@ struct DockAppMarksTests {
     #expect(
       IndicatorShape.make(.plate, main: 100, length: 52, size: 52, padding: 10, scale: 1.5)
         == IndicatorShape.make(.plate, main: 100, length: 52, size: 52, padding: 10))
-  }
-
-  @Test("DockFix's switches come along")
-  func imported() throws {
-    let file = #"{"items": [], "theme": {"distinguishFrontmost": true, "distinguishHidden": true}}"#
-    let new = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings
-    #expect(new.marks == DockAppMarks(front: true, hidden: true))
   }
 }

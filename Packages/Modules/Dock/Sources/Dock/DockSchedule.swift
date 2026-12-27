@@ -3,8 +3,7 @@
 
 import Foundation
 
-/// A time of day when a profile comes in by itself, on some days of the week
-/// (DockFix's scheduled profiles).
+/// A time of day when a profile comes in by itself, on some days of the week.
 struct DockProfileTime: Codable, Equatable, Identifiable, Sendable {
   var id = UUID()
   var profile: UUID

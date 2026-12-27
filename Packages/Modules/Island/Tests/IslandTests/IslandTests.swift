@@ -265,7 +265,7 @@ struct IslandCalendarTests {
     #expect(CalendarLogic.minutesUntilStart(of: event("x", in: -1), now: now) == nil)
   }
 
-  @Test("a longer lead, as NotchNook's countdown: the announcement and its recalculation move with it")
+  @Test("a longer lead: the announcement and its recalculation move with it")
   @MainActor
   func announceLead() {
     let lead: TimeInterval = 15 * 60

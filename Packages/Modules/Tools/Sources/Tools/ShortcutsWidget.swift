@@ -138,7 +138,7 @@ final class ShortcutsModel {
   }
 }
 
-/// DockFix's Shortcuts widget: Keep Awake, Dark mode, Lock screen and Eject as small
+/// Shortcuts widget: Keep Awake, Dark mode, Lock screen and Eject as small
 /// round buttons, a square of four at 1×1 and a row with their names at 2×1, for the
 /// islands, the strip and Tsukumo's Dock (DESIGN.md §2.7).
 struct ShortcutsWidget: View {

@@ -7,7 +7,7 @@ import CoreText
 import ImageIO
 import UniformTypeIdentifiers
 
-/// What a file in the Tray can become (NotchNook Pro's converter).
+/// What a file in the Tray can become.
 enum TrayFormat: String, CaseIterable, Sendable {
   case png, jpeg, heic, pdf, mp4
 

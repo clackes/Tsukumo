@@ -6,7 +6,7 @@ import Testing
 
 @testable import Islands
 
-/// NotchNook's Prompter, Scroll mode: the countdown, the scroll and the speed.
+/// Prompter, Scroll mode: the countdown, the scroll and the speed.
 @Suite("Prompter")
 @MainActor
 struct PrompterTests {

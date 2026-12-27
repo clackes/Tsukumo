@@ -4,7 +4,7 @@
 import CoreFoundation
 import Darwin
 
-/// Mission Control's App Exposé for the app in front: what Apple's Dock and DockFix's
+/// Mission Control's App Exposé for the app in front: what Apple's Dock and
 /// "Show All Windows" open. Through CoreDock's notification (HIServices, private; checked
 /// on 23 Dec 2026: the symbol is there and the Dock knows `com.apple.expose.front.awake`).
 /// The Dock does it, so it works while the Dock is hidden.

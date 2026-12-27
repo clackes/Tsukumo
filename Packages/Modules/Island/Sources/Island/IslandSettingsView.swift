@@ -306,14 +306,14 @@ extension IslandSettingsView {
     }
   }
 
-  /// NotchNook's haptic feedback when the island opens on hover.
+  /// Haptic feedback when the island opens on hover.
   private var hapticToggle: some View {
     Toggle(
       "Tap the trackpad when it opens",
       isOn: Binding(get: { model?.opensWithHaptic ?? false }, set: { module.setOpensWithHaptic($0) }))
   }
 
-  /// How long paused music stays in the closed island (NotchNook's idle timeout).
+  /// How long paused music stays in the closed island.
   private var idleRow: some View {
     LabeledContent {
       HStack {

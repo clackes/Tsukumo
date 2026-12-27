@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 
 @testable import Island
 
-/// NotchNook's GIF beside the notch: frames decoded once, played by Core Animation.
+/// GIF beside the notch: frames decoded once, played by Core Animation.
 @Suite("Picture beside the notch")
 @MainActor
 struct IslandPictureTests {

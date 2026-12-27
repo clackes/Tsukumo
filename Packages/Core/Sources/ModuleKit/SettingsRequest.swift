@@ -4,7 +4,7 @@
 import Foundation
 
 /// A module asking for its page of Tsukumo's Settings, from its own menus (the
-/// Dock's "Dock Settings…", as DockFix's Settings entry). The app listens on the bus;
+/// Dock's "Dock Settings…"). The app listens on the bus;
 /// modules never reach the app or each other directly (DESIGN.md §4.3).
 public struct SettingsRequest: Sendable, Equatable {
   public let moduleID: String

@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// Badges as DockFix's: a count that stops at a cap, or a dot; and from DockFix's file.
+/// Badges: a count that stops at a cap, or a dot.
 @Suite("Badges")
 @MainActor
 struct DockBadgeTests {
@@ -92,28 +92,5 @@ struct DockBadgeTests {
     #expect(wild.badgeScale == DockSettings.badgeScaleRange.upperBound)
     #expect(wild.badgeColor == nil)
     #expect(wild.badgeCorner == .automatic)
-    let file = #"""
-      {"items": [], "theme": {"badge": {"style": "count", "corner": "bottomLeading", "scale": 1.2, "tint": "custom",
-       "color": "#0a84ff"}}}
-      """#
-    let new = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings
-    #expect(new.badgeCorner == .bottomLeading)
-    #expect(new.badgeScale == 1.2)
-    #expect(new.badgeColor == "#0A84FF")
-  }
-
-  @Test("DockFix's badge comes along: off turns badges off, a dot or a count turns them on")
-  func imported() throws {
-    let dot = #"""
-      {"items": [], "theme": {"badge": {"style": "dot", "cap": "nine", "border": false, "bounceOnIncrease": false}}}
-      """#
-    var off = DockSettings()
-    off.showsBadges = false
-    let new = try #require(DockFixImport.read(Data(dot.utf8), over: off)).settings
-    #expect(new.showsBadges)
-    #expect(new.badges == DockBadgeLook(style: .dot, cap: .nine, border: false))
-    #expect(!new.badgeBounces)
-    let none = #"{"items": [], "theme": {"badge": {"style": "off"}}}"#
-    #expect(try #require(DockFixImport.read(Data(none.utf8), over: DockSettings())).settings.showsBadges == false)
   }
 }

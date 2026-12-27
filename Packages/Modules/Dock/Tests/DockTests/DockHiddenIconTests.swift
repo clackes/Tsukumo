@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's hidden icon: a hidden app's icon faded, and in grey if chosen.
+/// Hidden icon: a hidden app's icon faded, and in grey if chosen.
 @Suite("Hidden apps' icons")
 @MainActor
 struct DockHiddenIconTests {
@@ -23,7 +23,7 @@ struct DockHiddenIconTests {
     return Dictionary(uniqueKeysWithValues: tiles.map { ($0.id, $0) })
   }
 
-  @Test("half faded and in colour by default, as DockFix; kept within range")
+  @Test("half faded and in colour by default; kept within range")
   func defaults() throws {
     let settings = DockSettings()
     #expect(settings.hiddenIconOpacity == 0.5)
@@ -75,14 +75,6 @@ struct DockHiddenIconTests {
     #expect(abs(red0 - green0) <= 1 && abs(green0 - blue0) <= 1)
     #expect((40...120).contains(red0))
     #expect(bytes[3 * 4 + 3] == 0)
-  }
-
-  @Test("DockFix's hidden icon comes along")
-  func imported() throws {
-    let file = #"{"items": [], "theme": {"hiddenIcon": {"grayscale": true, "opacity": 0.3}}}"#
-    let new = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings
-    #expect(new.hiddenIconOpacity == 0.3)
-    #expect(new.hiddenIconGray)
   }
 
   private func pixels(_ image: CGImage) throws -> [UInt8] {

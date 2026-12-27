@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's Trash icon: a picture of the user's in place of Apple's, full or empty.
+/// Trash icon: a picture of the user's in place of Apple's, full or empty.
 @Suite("Trash icon")
 @MainActor
 struct DockTrashIconTests {

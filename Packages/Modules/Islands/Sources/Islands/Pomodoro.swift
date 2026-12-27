@@ -5,7 +5,7 @@ import AppKit
 import ModuleKit
 import Observation
 
-/// NotchNook's Pomodoro: Focus and Break in turn, a long break after the last round.
+/// Pomodoro: Focus and Break in turn, a long break after the last round.
 enum PomodoroPhase: String, Sendable {
   case focus, shortBreak, longBreak
 
@@ -151,7 +151,7 @@ final class PomodoroModel {
   }
 }
 
-/// The card under the notch at the end of a phase, as NotchNook's: what ended, and a
+/// The card under the notch at the end of a phase: what ended, and a
 /// button that starts the next phase. "Later" leaves it waiting in the widget.
 enum PomodoroCard {
   static let startAction = "pomodoro.start"

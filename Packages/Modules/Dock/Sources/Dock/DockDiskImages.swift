@@ -11,7 +11,7 @@ struct DiskImage: Equatable, Sendable {
   let name: String
 }
 
-/// DockFix's "Show open disk images": the mounted disk images, found through Disk
+/// "Show open disk images": the mounted disk images, found through Disk
 /// Arbitration. A disk image's device model is "Disk Image" (checked on 23 Dec 2026
 /// with HFS+ and APFS images: both, and their whole disks, say so).
 enum DiskImages {

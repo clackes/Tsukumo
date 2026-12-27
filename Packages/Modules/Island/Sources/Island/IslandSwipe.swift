@@ -11,7 +11,7 @@ enum IslandSwipe: Equatable, Sendable {
     case open, close
     /// +1 next page, −1 previous page.
     case page(Int)
-    /// +1 next track, −1 previous track (NotchNook's horizontal swipes).
+    /// +1 next track, −1 previous track.
     case track(Int)
   }
 

@@ -61,7 +61,7 @@ public protocol LiveDock: AnyObject {
 /// The real Dock: CoreDock (HIServices, private), what System Settings and System Events
 /// use to change it live, plus Accessibility and libproc to look at it.
 ///
-/// Checked on 22 Dec 2026 (macOS 27.0.1, DockFix quit, the Dock's process unchanged): auto-hide,
+/// Checked on 22 Dec 2026 (macOS 27.0.1, no other dock app running, the Dock's process unchanged): auto-hide,
 /// icon size, magnification, launch animations and the edge change at once. The reveal
 /// delay (`autohide-delay`), the reveal speed (`autohide-time-modifier`) and `no-bouncing`
 /// do not: the Dock reads them only when it starts, and `CoreDockSetPreferences` ignores

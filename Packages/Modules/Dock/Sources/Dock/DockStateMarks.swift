@@ -5,7 +5,7 @@ import AppKit
 import SwiftUI
 
 /// The mark of the app in front, of a hidden app or of an app with every window
-/// minimised, as DockFix's own indicators for them. Each part left empty follows the
+/// minimised. Each part left empty follows the
 /// open apps' mark: the front app's mark is then 1.5 times as large and opaque, a
 /// hidden app's a ring, a minimised app's fainter, as before.
 struct DockStateMark: Codable, Equatable, Sendable {
@@ -13,7 +13,7 @@ struct DockStateMark: Codable, Equatable, Sendable {
   /// `#RRGGBB`.
   var color: String?
   var opacity: Double?
-  /// Against a dot of the usual size, as DockFix's scale.
+  /// Against a dot of the usual size.
   var scale: Double?
 
   static let hiddenDefault = DockStateMark(style: .ring)

@@ -5,7 +5,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "Apps from Apple's Dock": only the missing apps join, after the kept ones.
+/// "Apps from Apple's Dock": only the missing apps join, after the kept ones.
 @Suite("Apps from Apple's Dock")
 struct DockSystemDockAppsTests {
   private let items: [DockItem] = [

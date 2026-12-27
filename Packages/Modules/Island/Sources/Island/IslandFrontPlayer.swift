@@ -3,7 +3,7 @@
 
 import AppKit
 
-/// NotchNook's "hide Now Playing while the playing app is in front": the player's own
+/// "hide Now Playing while the playing app is in front": the player's own
 /// window already shows the track, so the closed notch stays clear. The app in front is
 /// followed through `NSWorkspace`'s activation notice, never polled.
 extension IslandModel {

@@ -5,7 +5,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's "hide in full-screen apps".
+/// "hide in full-screen apps".
 @Suite("Island in full-screen apps")
 @MainActor
 struct IslandFullScreenTests {

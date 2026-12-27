@@ -3,6 +3,12 @@
 
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- **Dock:** the button that copied another dock app's setup. A dock already copied stays as it is.
+
 ## 0.1.7 (26 December 2026)
 
 ### New modules

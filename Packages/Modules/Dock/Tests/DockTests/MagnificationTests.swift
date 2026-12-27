@@ -8,11 +8,11 @@ import Testing
 
 @Suite("Magnification")
 struct MagnificationTests {
-  /// DockFix's defaults: 52 pt icons, 6 pt spacing, 10 pt padding, 1.35×, reach 2.0.
+  /// Defaults: 52 pt icons, 6 pt spacing, 10 pt padding, 1.35×, reach 2.0.
   private let metrics = DockSettings().metrics()
   private let eight = [TileShape](repeating: .app, count: 8)
 
-  @Test("the raised cosine matches DockFix's measured falloff")
+  @Test("the raised cosine has the expected falloff")
   func falloff() {
     #expect(metrics.radius == (2.0 + 0.3) * 58)
     #expect(Magnification.scale(distance: 0, metrics: metrics, focus: 1) == 1.35)

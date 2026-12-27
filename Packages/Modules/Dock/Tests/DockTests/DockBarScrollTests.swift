@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// The bar's view with DockFix's "Scroll": a wheel moves the tiles within their range
+/// The bar's view with "Scroll Through It": a wheel moves the tiles within their range
 /// and what lies past the visible bar is cut.
 @Suite("Scrolling the bar")
 @MainActor

@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "Bring all windows forward": on, as Apple's Dock; off, only the app's
+/// "Bring all windows forward": on, as Apple's Dock; off, only the app's
 /// main and key windows come forward.
 @Suite("Bring all windows forward")
 @MainActor
@@ -27,11 +27,5 @@ struct DockBringForwardTests {
     #expect(settings.activationOptions.isEmpty)
     let saved = try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(settings))
     #expect(!saved.bringsAllWindows)
-  }
-
-  @Test("DockFix's switch comes along")
-  func imported() throws {
-    let file = #"{"items": [], "behavior": {"bringAllWindowsForward": false}}"#
-    #expect(try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings.bringsAllWindows == false)
   }
 }

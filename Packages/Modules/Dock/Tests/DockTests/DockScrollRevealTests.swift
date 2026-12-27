@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's "Scroll up to reveal windows": once per gesture, upward only.
+/// "Scroll up to reveal windows": once per gesture, upward only.
 @Suite("Scroll up to show windows")
 @MainActor
 struct DockScrollRevealTests {
@@ -48,13 +48,11 @@ struct DockScrollRevealTests {
     #expect(shows(events) == [true, false, false, true, false])
   }
 
-  @Test("off by default, kept, and DockFix's switch comes along")
+  @Test("off by default, and kept")
   func setting() throws {
     #expect(!DockSettings().scrollShowsWindows)
     var settings = DockSettings()
     settings.scrollShowsWindows = true
     #expect(try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(settings)).scrollShowsWindows)
-    let file = #"{"items": [], "behavior": {"scrollToRevealWindows": true}}"#
-    #expect(try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings.scrollShowsWindows)
   }
 }

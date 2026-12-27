@@ -4,7 +4,7 @@
 import DesignSystem
 import SwiftUI
 
-/// NotchNook's workspace menu: in the open island's notch band, left of the notch, one
+/// Workspace menu: in the open island's notch band, left of the notch, one
 /// icon per page (the player, then each widget page) in a capsule, the current one on
 /// a highlight that slides to the page chosen. Shown only when there is more than one
 /// page; hidden while the widgets are being edited. Swipes still turn the pages.

@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's axis position: the bar anywhere along its edge, centred by default.
+/// Axis position: the bar anywhere along its edge, centred by default.
 @Suite("Position along the edge")
 @MainActor
 struct DockPositionTests {
@@ -40,11 +40,9 @@ struct DockPositionTests {
     #expect(abs(bottom.expandedFrame.midY - bottom.restFrame.midY) <= 1)
   }
 
-  @Test("out of range reads as the nearest end; DockFix's position comes along")
+  @Test("out of range reads as the nearest end")
   func saved() throws {
     let wild = try JSONDecoder().decode(DockSettings.self, from: Data(#"{"position":3}"#.utf8))
     #expect(wild.position == 1)
-    let file = #"{"items": [], "theme": {"axisPosition": 0.25}}"#
-    #expect(try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings.position == 0.25)
   }
 }

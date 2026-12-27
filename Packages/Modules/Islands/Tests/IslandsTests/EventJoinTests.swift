@@ -6,7 +6,7 @@ import Testing
 
 @testable import Islands
 
-/// NotchNook's Join on the next meeting, in the edge islands' Up Next, Today and month.
+/// The Join button on the next meeting, in the edge islands' Up Next, Today and month.
 @Suite("Join a meeting")
 struct EventJoinTests {
   private let now = Date(timeIntervalSinceReferenceDate: 800_000_000)

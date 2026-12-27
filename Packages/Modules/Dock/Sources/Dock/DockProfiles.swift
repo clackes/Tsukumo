@@ -17,7 +17,7 @@ struct DockProfile: Codable, Equatable, Identifiable, Sendable {
 struct DockProfiles: Codable, Equatable, Sendable {
   var active: UUID?
   var list: [DockProfile] = []
-  /// The profile used while an external display is connected (DockFix's display rule),
+  /// The profile used while an external display is connected,
   /// and the one it replaced, to come back to when the last external display goes.
   var withDisplay: UUID?
   var beforeDisplay: UUID?

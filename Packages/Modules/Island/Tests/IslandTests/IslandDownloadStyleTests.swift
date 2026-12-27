@@ -8,7 +8,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's file-icon and bar looks for the downloads, beside the ring.
+/// File-icon and bar looks for the downloads, beside the ring.
 @Suite("Download styles beside the notch")
 @MainActor
 struct IslandDownloadStyleTests {

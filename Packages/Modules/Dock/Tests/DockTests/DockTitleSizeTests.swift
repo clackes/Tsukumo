@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// The names shown on hover, in DockFix's three sizes.
+/// The names shown on hover, in three sizes.
 @Suite("Name size")
 @MainActor
 struct DockTitleSizeTests {

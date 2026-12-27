@@ -8,7 +8,7 @@ import Testing
 
 @testable import Sound
 
-/// NotchNook's card when headphones connect, with the way back.
+/// Card when headphones connect, with the way back.
 @MainActor
 @Suite("Sound: headphones card")
 struct HeadphonesCardTests {

@@ -5,7 +5,7 @@ import DesignSystem
 import ModuleKit
 import SwiftUI
 
-/// The Pomodoro widget (NotchNook's Pomodoro, 2×1 and 2×2): the phase and its round,
+/// The Pomodoro widget: the phase and its round,
 /// the time left counting by itself, start or pause, skip; at 2×2 also the presets and
 /// a reset. Red for focus, green for breaks, unless the widgets share an accent.
 struct PomodoroWidget: View {

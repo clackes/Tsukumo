@@ -57,7 +57,7 @@ struct MonthGridTests {
 
 @Suite("Clock in the dock")
 struct DockClockTests {
-  @Test("the day, then the weekday's short name in capitals, as DockFix's \"5 SAT\"")
+  @Test("the day, then the weekday's short name in capitals")
   func dockDate() {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = .current

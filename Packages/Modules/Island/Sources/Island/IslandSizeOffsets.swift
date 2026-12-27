@@ -5,7 +5,7 @@ import CoreGraphics
 import Foundation
 import SwiftUI
 
-/// NotchNook's size offsets: the open island can be made wider (−24…+80 pt) or taller
+/// Size offsets: the open island can be made wider (−24…+80 pt) or taller
 /// (−12…+24 pt), and the closed notch wider or taller (−24…+24 pt each), all 0 by default.
 /// The closed offsets change the notch the island is drawn around, so every closed
 /// shape, the hover zone and the open island's notch band follow them.

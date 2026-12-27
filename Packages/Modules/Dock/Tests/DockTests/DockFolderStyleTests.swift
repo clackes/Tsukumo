@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// Folders open as a grid, a fan or their Finder window, as DockFix's folder modes.
+/// Folders open as a grid, a fan or their Finder window.
 @Suite("Folder styles")
 @MainActor
 struct DockFolderStyleTests {

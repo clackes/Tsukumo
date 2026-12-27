@@ -4,8 +4,8 @@
 import AppKit
 import SwiftUI
 
-/// The groups of an app's menu, as DockFix's Context Menus: each can be turned off and
-/// the order is the user's (DockFix's default order, every group on).
+/// The groups of an app's menu: each can be turned off and
+/// the order is the user's (default order, every group on).
 enum DockAppMenuSection: String, Codable, CaseIterable, Sendable {
   /// Its open windows (needs Accessibility).
   case windows
@@ -78,21 +78,6 @@ struct DockAppMenuLayout: Codable, Equatable, Sendable {
       result.insert(section, at: previous.flatMap { result.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
     }
     return result
-  }
-
-  /// DockFix's section names (`appMenuSectionOrder`, read from its binary on 23 Dec
-  /// 2026): its "windows" holds the window actions and Quit; its Open Recent and
-  /// browser profiles have no match here.
-  static let dockFixSections: [String: [DockAppMenuSection]] = [
-    "windowList": [.windows], "appCommands": [.appCommands], "windows": [.windowActions, .quit],
-    "placement": [.keep], "notificationBadge": [.badge], "customIcon": [.icon],
-  ]
-
-  /// DockFix's order, every group on; nil for an empty list (its default order).
-  init?(dockFixOrder names: [String]) {
-    let order = names.flatMap { Self.dockFixSections[$0] ?? [] }
-    guard !order.isEmpty else { return nil }
-    self.init(order: order)
   }
 
   /// `item`, and `alternate` in its place while Option is held, as Apple's Dock shows

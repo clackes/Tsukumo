@@ -4,7 +4,7 @@
 import DesignSystem
 import SwiftUI
 
-/// Where the volume and brightness HUD shows, as NotchNook's two styles: in a row under
+/// Where the volume and brightness HUD shows: in a row under
 /// the notch (Tsukumo's until now), or inline, in the notch line itself: the symbol on
 /// the left of the camera, the level on the right, the island no taller than the notch.
 public enum IslandHUDStyle: String, Codable, Sendable, CaseIterable {

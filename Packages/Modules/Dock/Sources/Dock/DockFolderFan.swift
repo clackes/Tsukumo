@@ -4,9 +4,8 @@
 import AppKit
 import SwiftUI
 
-/// How a folder in the dock opens, as DockFix's folder modes and Apple's Dock "View
-/// content as": a grid above the tile, a fan of files rising from it, the grid in the
-/// middle of the screen over the desktop blurred (DockFix's "centred"), or the folder's
+/// How a folder in the dock opens: a grid above the tile, a fan of files rising from it, the grid in the
+/// middle of the screen over the desktop blurred ("centred"), or the folder's
 /// own Finder window.
 enum DockFolderStyle: String, Codable, CaseIterable, Sendable {
   case grid, fan, centered, finder

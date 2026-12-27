@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// Open apps' mark in DockFix's styles: where each one goes beside a 52 pt icon.
+/// Open apps' mark in its styles: where each one goes beside a 52 pt icon.
 @Suite("Open apps' indicator")
 struct DockIndicatorTests {
   private func shape(_ style: DockIndicator, length: Double = 52) -> IndicatorShape? {

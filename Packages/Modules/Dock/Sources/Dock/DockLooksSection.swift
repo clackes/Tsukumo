@@ -101,7 +101,7 @@ struct DockLooksSection: View {
     iconsSection
   }
 
-  /// The open apps' mark's colour, opacity and size, as DockFix's indicator appearance.
+  /// The open apps' mark's colour, opacity and size.
   @ViewBuilder private var markRows: some View {
     tintRow(\.markColor, title: "Mark color", none: "Automatic")
     DockSlider(
@@ -114,7 +114,7 @@ struct DockLooksSection: View {
     }
   }
 
-  /// A hidden app's icon: how faded, and whether in grey (DockFix's hidden icon).
+  /// A hidden app's icon: how faded, and whether in grey.
   @ViewBuilder private var hiddenRows: some View {
     DockSlider(
       title: "Hidden apps' icons", value: $preferences.hiddenIconOpacity, range: DockSettings.iconOpacityRange,
@@ -125,7 +125,7 @@ struct DockLooksSection: View {
     Toggle("Hidden apps in gray", isOn: $preferences.hiddenIconGray)
   }
 
-  /// An app with every window minimised: its icon, as DockFix's minimised icon. Its
+  /// An app with every window minimised: its icon. Its
   /// mark is fainter by itself.
   @ViewBuilder private var minimizedRows: some View {
     DockSlider(

@@ -31,7 +31,7 @@ final class ClipboardOptions {
     }
   }
 
-  /// How many copies the history keeps (NotchNook offers 10 to 1000; this one lives in memory).
+  /// How many copies the history keeps.
   enum HistorySize: Int, Codable, CaseIterable, Sendable {
     case ten = 10
     case thirty = 30

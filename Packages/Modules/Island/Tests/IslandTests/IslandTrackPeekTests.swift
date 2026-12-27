@@ -31,7 +31,7 @@ struct IslandTrackPeekTests {
     #expect(IslandGeometry.presentation(isOpen: false, activity: nil, hasNotch: true, peeksTracks: true) == .collapsed)
   }
 
-  @Test("the card is NotchNook's 315 × 77 pt under a 32 pt notch, plus the fillets")
+  @Test("the card is 315 × 77 pt under a 32 pt notch, plus the fillets")
   func size() {
     let frame = IslandGeometry.frame(for: .trackPeek, notch: notch, screenFrame: screen)
     #expect(frame.width == IslandGeometry.trackPeekWidth + IslandGeometry.shoulderRadius * 2)

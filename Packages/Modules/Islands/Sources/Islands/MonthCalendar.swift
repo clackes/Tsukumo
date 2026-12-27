@@ -54,7 +54,7 @@ enum CalendarApp {
   }
 }
 
-/// A click on a clock or a date shows the month, as DockFix's clock does: inside the
+/// A click on a clock or a date shows the month: inside the
 /// edge island, under the strip's widgets or in a popover over the Dock's tile (where a
 /// second click closes it), or Calendar where the host has no room for it. A drag that
 /// starts on a dock widget ends the press with a release far outside every control
@@ -78,7 +78,7 @@ struct OpensCalendar: ViewModifier {
   }
 }
 
-/// DockFix's calendar in an edge island, the strip or the Dock: the month with arrows,
+/// Calendar in an edge island, the strip or the Dock: the month with arrows,
 /// a dot under the days with events, the chosen day's events, and Calendar. It reads
 /// through the Week widget's model, under the same rules (no prompt; nothing without
 /// access).

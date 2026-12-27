@@ -6,8 +6,7 @@ import DesignSystem
 import SwiftUI
 
 /// The Clipboard tab of Tsukumo's panel: the latest copies (a click copies one
-/// again; links with trackers can be copied clean), a search field and kind filters
-/// as NotchNook's, and the link and clearing options.
+/// again; links with trackers can be copied clean), a search field and kind filters, and the link and clearing options.
 struct ClipboardPanelView: View {
   let module: ClipboardModule
   let history: ClipboardHistory

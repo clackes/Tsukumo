@@ -35,7 +35,7 @@ final class DockPreviews {
   /// How long the pointer rests on a tile before the previews show (a setting).
   var delay: Duration = .milliseconds(600)
   var edge = DockEdge.bottom
-  /// The buttons on a card (DockFix's "window preview controls", a setting).
+  /// The buttons on a card.
   var controls = DockWindowAction.allCases
   /// The previews appeared or went: the bar hides the tile's title under them.
   var onVisibilityChange: ((Bool) -> Void)?

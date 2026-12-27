@@ -3,15 +3,15 @@
 
 import SwiftUI
 
-/// DockFix's clock options for the clock inside the Dock: its face, seconds, a
+/// Clock options for the clock inside the Dock: its face, seconds, a
 /// blinking colon, a leading zero and the text's size. The Dock sets it in the
-/// environment; the islands keep the default. The raw values are DockFix's.
+/// environment; the islands keep the default. The raw values are what is saved.
 public struct DockClockStyle: Codable, Equatable, Sendable {
   public enum Face: String, Codable, CaseIterable, Sendable {
     case digital, dotMatrix
   }
 
-  /// The line under the time: "24 THU" (DockFix's default), the whole date, or none.
+  /// The line under the time: "24 THU" (default), the whole date, or none.
   public enum DateStyle: String, Codable, CaseIterable, Sendable {
     case weekdayDay, full, none
   }

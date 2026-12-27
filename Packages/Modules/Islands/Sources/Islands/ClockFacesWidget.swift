@@ -5,7 +5,7 @@ import DesignSystem
 import ModuleKit
 import SwiftUI
 
-/// DockFix's other clock faces (RESEARCH-NOTCHNOOK-DOCKFIX.md, Clock): the time in
+/// Other clock faces: the time in
 /// words, on dots and on flip cards. Pure parts first, so they are tested.
 enum ClockFaces {
   private static let hours = [
@@ -68,7 +68,7 @@ enum ClockFaces {
   }
 }
 
-/// The time in words, as DockFix's Word face, the hour in orange: "ten / past / two" in
+/// The time in words, the hour in orange: "ten / past / two" in
 /// 1×1, "ten past / two" in 2×1. Redrawn once a minute while on screen.
 struct WordClockWidget: View {
   let size: WidgetSize
@@ -114,7 +114,7 @@ struct WordClockWidget: View {
   }
 }
 
-/// The time on a grid of dots, as DockFix's Dot Matrix face: lit dots orange, the
+/// The time on a grid of dots: lit dots orange, the
 /// others faint, the date below. No seconds: it is redrawn once a minute, also when
 /// it sits in the Dock all day.
 struct DotMatrixClockWidget: View {
@@ -160,7 +160,7 @@ struct DotMatrix: View {
   }
 }
 
-/// Hours and minutes on two cards split by a hinge, as DockFix's Flip face. The digits
+/// Hours and minutes on two cards split by a hinge. The digits
 /// roll when they change (at the minute redraw); nothing moves in between.
 struct FlipClockWidget: View {
   var body: some View {

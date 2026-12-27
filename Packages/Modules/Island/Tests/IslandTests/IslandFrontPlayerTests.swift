@@ -7,7 +7,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's "hide Now Playing while the playing app is in front".
+/// "hide Now Playing while the playing app is in front".
 @Suite("Island front player")
 @MainActor
 struct IslandFrontPlayerTests {

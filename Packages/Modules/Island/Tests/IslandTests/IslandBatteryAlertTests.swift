@@ -6,7 +6,7 @@ import Testing
 
 @testable import Island
 
-/// NotchNook's battery cards: 20% and 10%, once each as the battery runs down.
+/// Battery cards: 20% and 10%, once each as the battery runs down.
 @Suite("Island battery alerts")
 @MainActor
 struct IslandBatteryAlertTests {

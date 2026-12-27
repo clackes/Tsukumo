@@ -7,7 +7,7 @@ import Testing
 
 @testable import Islands
 
-/// NotchNook's Pomodoro: the cycle, the widget's model and the card.
+/// Pomodoro: the cycle, the widget's model and the card.
 @Suite("Pomodoro")
 @MainActor
 struct PomodoroTests {

@@ -30,7 +30,7 @@ extension EnvironmentValues {
   @Entry public var widgetPresentation: WidgetPresentation = .island
   /// Opacity of the white behind a widget. The dock lets the user choose it.
   @Entry public var widgetBackgroundOpacity: Double = 0.07
-  /// The tile's corners; the dock lets the user choose them (DockFix's tile corners).
+  /// The tile's corners; the dock lets the user choose them.
   @Entry public var widgetCornerRadius: CGFloat = WidgetMetrics.radius
   /// One accent for every widget (the dock's choice); `nil` keeps each widget's own.
   @Entry public var widgetAccent: Color? = nil  // swiftlint:disable:this implicit_optional_initialization

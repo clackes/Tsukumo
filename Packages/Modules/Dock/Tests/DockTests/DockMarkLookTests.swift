@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// The open apps' mark's colour, opacity and size, as DockFix's indicator appearance.
+/// The open apps' mark's colour, opacity and size.
 @Suite("Open apps' mark look")
 @MainActor
 struct DockMarkLookTests {
@@ -61,25 +61,5 @@ struct DockMarkLookTests {
     let plate = try #require(IndicatorShape.make(.plate, main: 0, length: 48, size: 48, padding: 10, scale: 2))
     let usual = try #require(IndicatorShape.make(.plate, main: 0, length: 48, size: 48, padding: 10))
     #expect(plate == usual)
-  }
-
-  @Test("DockFix's indicator colour, opacity and scale come along; its \"\" is the automatic colour")
-  func imported() throws {
-    let custom = ##"""
-      {"items": [], "theme": {"indicator": {"style": "ring", "color": "#32d74b", "opacity": 0.4, "scale": 1.5}}}
-      """##
-    let look = try #require(DockFixImport.read(Data(custom.utf8), over: DockSettings())).settings.look
-    #expect(look.indicator == .ring)
-    #expect(look.markColor == "#32D74B")
-    #expect(look.markOpacity == 0.4)
-    #expect(look.markSize == 1.5)
-
-    var coloured = DockSettings()
-    coloured.look.markColor = "#FF453A"
-    let plain = #"{"items": [], "theme": {"indicator": {"style": "dot", "color": "", "opacity": 0.55, "scale": 1}}}"#
-    let other = try #require(DockFixImport.read(Data(plain.utf8), over: coloured)).settings.look
-    #expect(other.markColor == nil)
-    #expect(other.markOpacity == 0.55)
-    #expect(other.markSize == 1)
   }
 }

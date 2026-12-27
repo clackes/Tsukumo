@@ -4,7 +4,7 @@
 import ModuleKit
 import SwiftUI
 
-/// NotchNook's battery cards: as the battery runs down on its own, a notice beside the
+/// Battery cards: as the battery runs down on its own, a notice beside the
 /// notch at 20% (orange) and at 10% (red), each once per discharge; in the open island
 /// the battery turns yellow, then red. Read from the same power notifications as the
 /// charging notice: nothing is polled.

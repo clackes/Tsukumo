@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's Network and Disk Activity icons for Activity Monitor.
+/// Network and Disk Activity icons for Activity Monitor.
 @Suite("Activity Monitor's network and disk icons")
 @MainActor
 struct DockActivityRatesTests {

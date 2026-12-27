@@ -5,12 +5,12 @@ import DesignSystem
 import SwiftUI
 
 /// The search field over the panel's copies, with one chip per kind in the history
-/// when there is more than one (NotchNook's type filters).
+/// when there is more than one.
 struct ClipboardSearchField: View {
   @Binding var query: String
   @Binding var kind: ClipboardEntry.Kind?
   let kinds: [ClipboardEntry.Kind]
-  /// The tab opens with the cursor here (NotchNook's "search on open").
+  /// The tab opens with the cursor here ("search on open").
   var focusesOnAppear = false
   /// Return in the field.
   var submit: () -> Void = {}

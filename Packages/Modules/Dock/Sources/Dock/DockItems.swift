@@ -6,7 +6,7 @@ import Foundation
 
 /// One entry of the saved dock (`DockModel`, DESIGN.md §2.2.3). `runningApps` stands
 /// for every running app that is not pinned, so the user places that group like any
-/// other item, as in DockFix.
+/// other item.
 enum DockItem: Codable, Equatable, Hashable, Sendable {
   /// A pinned app, by bundle identifier.
   case app(String)
@@ -17,15 +17,15 @@ enum DockItem: Codable, Equatable, Hashable, Sendable {
   case widget(id: String, columns: Int)
   /// A folder, opened as a grid above its tile (phase 3).
   case folder(path: String)
-  /// Empty room `width` icons long, as DockFix's spacer. The identifier tells two
+  /// Empty room `width` icons long. The identifier tells two
   /// spacers of the same width apart.
   case spacer(id: String, width: Double)
-  /// A web page, opened in the default browser: DockFix's website shortcut. Its
+  /// A web page, opened in the default browser. Its
   /// tile shows a monogram drawn here, since Tsukumo never fetches a favicon.
   case link(url: String, title: String)
-  /// A single file, opened with its app: DockFix's file item.
+  /// A single file, opened with its app.
   case file(path: String)
-  /// Apps chosen by the user on one tile, opened as a grid: DockFix's app folder.
+  /// Apps chosen by the user on one tile, opened as a grid.
   case appFolder(id: String, name: String, apps: [String])
 }
 
@@ -40,8 +40,8 @@ extension DockItem {
     return nil
   }
 
-  /// The widths a spacer's menu offers, in icons. A width from elsewhere (DockFix's
-  /// 0.4) is kept as it is.
+  /// The widths a spacer's menu offers, in icons. Any other saved width is
+  /// kept as it is.
   static let spacerWidths: [Double] = [0.25, 0.5, 1, 2]
   static let newSpacerWidth = 0.5
   /// The narrowest and widest spacer drawn, in icons.
@@ -76,7 +76,7 @@ struct DockTile: Equatable, Identifiable, Sendable {
     /// A window minimised into Apple's hidden Dock, beside the Trash (phase 4).
     case window(id: String, bundleID: String?)
     case spacer(id: String, width: Double)
-    /// An open disk image, beside the Trash (DockFix's "Show open disk images").
+    /// An open disk image, beside the Trash ("Show open disk images").
     case diskImage(path: String)
     case link(url: String)
     case file(path: String)
@@ -93,12 +93,10 @@ struct DockTile: Equatable, Identifiable, Sendable {
   /// The saved item the tile comes from; for a running app that is not kept, the
   /// running-apps group.
   var itemIndex = 0
-  /// The app in front, and an app hidden with ⌘H, when the dock marks them (DockFix's
-  /// "distinguish frontmost" and "distinguish hidden").
+  /// The app in front, and an app hidden with ⌘H, when the dock marks them.
   var isFrontmost = false
   var isAppHidden = false
-  /// An app with every window minimised, when the dock marks them (DockFix's
-  /// "distinguish minimized").
+  /// An app with every window minimised, when the dock marks them.
   var isAppMinimized = false
   /// The icon's opacity and whether it is drawn in grey (a hidden or minimised app's,
   /// when marked).
@@ -176,7 +174,7 @@ enum DockItems {
     return items
   }
 
-  /// "Never Show in Dock" (DockFix's Hidden Apps): the app joins the hidden ones and,
+  /// "Never Show in Dock": the app joins the hidden ones and,
   /// if it was kept, leaves the dock. Nothing is quit. Finder always stays.
   static func hiding(_ bundleID: String, items: [DockItem], hidden: [String]) -> (
     items: [DockItem], hidden: [String]

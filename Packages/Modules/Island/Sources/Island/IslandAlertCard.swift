@@ -5,7 +5,7 @@ import DesignSystem
 import ModuleKit
 import SwiftUI
 
-/// NotchNook's cards under the notch: an alert that comes with buttons ("Timer
+/// Cards under the notch: an alert that comes with buttons ("Timer
 /// finished" with Repeat and Stop) shows its symbol, its title and the buttons, in the
 /// track peek's 77 pt height, 360 pt wide. A press goes back to the sender (`respond`).
 struct IslandAlertCard: View {

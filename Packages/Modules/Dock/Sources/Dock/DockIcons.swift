@@ -193,7 +193,7 @@ struct IconCanvas {
   let side: CGFloat
   let corner: CGFloat
 
-  /// `corner` is a share of the side (DockFix's tile corners); nil for Apple's grid.
+  /// `corner` is a share of the side; nil for Apple's grid.
   init?(pixels: CGFloat, corner: Double? = nil) {
     let size = Int(pixels.rounded(.up))
     let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()

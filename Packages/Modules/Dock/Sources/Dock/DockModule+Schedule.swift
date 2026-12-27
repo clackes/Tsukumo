@@ -3,7 +3,7 @@
 
 import AppKit
 
-// MARK: Profiles at their times (DockFix's schedule)
+// MARK: Profiles at their times
 
 extension DockModule {
   /// Switches to the profile whose time came while Tsukumo was off, then waits for the

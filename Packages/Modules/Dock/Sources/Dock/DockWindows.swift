@@ -4,7 +4,7 @@
 import AppKit
 import ApplicationServices
 
-/// What a window preview's buttons do; the raw values are DockFix's names.
+/// What a window preview's buttons do; the raw values are what is saved.
 enum DockWindowAction: String, CaseIterable, Codable, Sendable {
   case close, minimize, fullScreen
 }

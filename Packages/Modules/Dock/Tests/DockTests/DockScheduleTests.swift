@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's scheduled profiles: a profile comes in at its time, on its days, once.
+/// Scheduled profiles: a profile comes in at its time, on its days, once.
 @Suite("Profiles on a schedule")
 struct DockScheduleTests {
   private let calendar: Calendar = {

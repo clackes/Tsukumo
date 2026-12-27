@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's live icon for Activity Monitor: the processor's history or the memory used.
+/// Live icon for Activity Monitor: the processor's history or the memory used.
 @Suite("Activity Monitor's live icon")
 @MainActor
 struct DockActivityIconTests {

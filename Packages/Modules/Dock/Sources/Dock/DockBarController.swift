@@ -314,7 +314,7 @@ final class DockBarController {
     return frame.contains(point)
   }
 
-  /// Hides the bar once the pointer has left the dock, after DockFix's 40 ms and the
+  /// Hides the bar once the pointer has left the dock, after 40 ms and the
   /// chosen delay. A menu, a drag or something opened from the dock keeps it out: it
   /// looks again every half second until that is over.
   func scheduleHide() {

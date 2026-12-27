@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// Website shortcuts in the dock (DockFix's website items), drawn as a monogram so
+/// Website shortcuts in the dock, drawn as a monogram so
 /// nothing is fetched.
 @Suite("Dock websites")
 @MainActor
@@ -85,34 +85,8 @@ struct DockLinksTests {
     #expect(DockDrop.items(for: [page]) == [.link(url: page.absoluteString, title: "apple.com")])
   }
 
-  @Test("DockFix's websites come along with their label, the address checked")
-  func dockFixImport() throws {
-    let file = Data(
-      #"""
-      {"schemaVersion": 1,
-       "items": [
-        {"id": "1", "kind": "website",
-         "config": {"url": "https://github.com", "label": "Code", "iconMode": "favicon",
-                    "browser": "com.google.Chrome"}},
-        {"id": "2", "kind": "website", "config": {"url": "apple.com"}},
-        {"id": "3", "kind": "website", "config": {"url": "javascript:alert(1)"}},
-        {"id": "4", "kind": "trash", "config": {}}
-       ]}
-      """#.utf8)
-    let result = try #require(DockFixImport.read(file, over: DockSettings()))
-    #expect(result.items.contains(.link(url: "https://github.com", title: "Code")))
-    #expect(result.items.contains(.link(url: "https://apple.com", title: "apple.com")))
-    #expect(result.skipped == 1)
-    #expect(result.settings.linkBrowsers == ["https://github.com": "com.google.Chrome"])
-  }
-
-  @Test("a browser comes from DockFix only when it names an app")
+  @Test("the browsers chosen are saved; the ones listed open web pages")
   func browsers() throws {
-    #expect(DockLink.browser(fromDockFix: "com.apple.Safari") == "com.apple.Safari")
-    #expect(DockLink.browser(fromDockFix: "") == nil)
-    #expect(DockLink.browser(fromDockFix: "default") == nil)
-    #expect(DockLink.browser(fromDockFix: "/Applications/Safari.app") == nil)
-    #expect(DockLink.browser(fromDockFix: 3) == nil)
     var settings = DockSettings()
     settings.linkBrowsers["https://apple.com"] = "com.apple.Safari"
     let decoded = try JSONDecoder().decode(DockSettings.self, from: JSONEncoder().encode(settings))

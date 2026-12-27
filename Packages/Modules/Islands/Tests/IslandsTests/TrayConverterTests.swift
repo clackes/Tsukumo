@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 
 @testable import Islands
 
-/// NotchNook Pro's converter, in the Tray.
+/// Converter, in the Tray.
 @Suite("Tray converter")
 struct TrayConverterTests {
   private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("tsk-convert-\(UUID().uuidString)")

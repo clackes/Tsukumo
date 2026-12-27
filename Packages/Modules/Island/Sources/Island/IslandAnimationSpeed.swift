@@ -3,7 +3,7 @@
 
 import SwiftUI
 
-/// NotchNook's animation speed: the island opens and closes at the usual pace or
+/// Animation speed: the island opens and closes at the usual pace or
 /// stretched to one and a half or twice as long; the springs keep their bounce.
 enum IslandAnimationSpeed: String, Codable, CaseIterable, Sendable {
   case standard, slower, slowest

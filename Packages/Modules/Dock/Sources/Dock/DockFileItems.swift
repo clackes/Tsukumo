@@ -3,7 +3,7 @@
 
 import AppKit
 
-// MARK: Single files (DockFix's file items, DESIGN.md §2.2.3)
+// MARK: Single files
 
 extension DockModule {
   /// Files join the dock once each, just before the Trash's group, in the order given;

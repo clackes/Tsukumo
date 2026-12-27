@@ -6,7 +6,7 @@ import Testing
 
 @testable import Dock
 
-/// Single files in the dock (DockFix's file items).
+/// Single files in the dock.
 @Suite("Dock file items")
 @MainActor
 struct DockFileItemsTests {
@@ -45,24 +45,5 @@ struct DockFileItemsTests {
     #expect(DockItems.canDrag(tiles[index]) && DockItems.canRemove(tiles[index]))
     #expect(DockItems.moving(tileAt: index, to: 1, tiles: tiles, items: all).firstIndex(of: file) == 1)
     #expect(!DockItems.removing(tiles[index], from: all).contains(file))
-  }
-
-  @Test("DockFix's files come along, by path or by file URL")
-  func dockFixImport() throws {
-    let file = Data(
-      #"""
-      {"schemaVersion": 1,
-       "items": [
-        {"id": "1", "kind": "file", "config": {"path": "/Users/me/Plan.numbers"}},
-        {"id": "2", "kind": "file", "config": {"url": "file:///Users/me/Notes.txt"}},
-        {"id": "3", "kind": "folder", "config": {"path": "/Users/me/Downloads"}},
-        {"id": "4", "kind": "trash", "config": {}}
-       ]}
-      """#.utf8)
-    let result = try #require(DockFixImport.read(file, over: DockSettings()))
-    #expect(result.items.contains(.file(path: "/Users/me/Plan.numbers")))
-    #expect(result.items.contains(.file(path: "/Users/me/Notes.txt")))
-    #expect(result.items.contains(.folder(path: "/Users/me/Downloads")))
-    #expect(result.skipped == 0)
   }
 }

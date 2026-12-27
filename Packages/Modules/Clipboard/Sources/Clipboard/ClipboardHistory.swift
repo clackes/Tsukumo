@@ -20,7 +20,7 @@ struct ClipboardEntry: Identifiable, Equatable, Sendable {
   let id: UUID
   var content: Content
   var date: Date
-  /// The bundle identifier of the app in front when it was copied, as NotchNook's app icons.
+  /// The bundle identifier of the app in front when it was copied.
   var sourceApp: String?
 
   init(id: UUID = UUID(), content: Content, date: Date = Date(), sourceApp: String? = nil) {
@@ -30,7 +30,7 @@ struct ClipboardEntry: Identifiable, Equatable, Sendable {
     self.sourceApp = sourceApp
   }
 
-  /// The kinds the panel can filter by, as NotchNook's type filters.
+  /// The kinds the panel can filter by.
   enum Kind: String, CaseIterable, Sendable {
     case text, link, image, file, color
 

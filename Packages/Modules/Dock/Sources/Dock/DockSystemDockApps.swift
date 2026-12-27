@@ -4,7 +4,7 @@
 import AppKit
 import DockSystem
 
-/// DockFix's "Apps from Apple's Dock": the apps kept in Apple's Dock that this dock
+/// "Apps from Apple's Dock": the apps kept in Apple's Dock that this dock
 /// lacks join it, after the apps already kept and in Apple's order. Nothing in the dock
 /// moves, unlike "Use the apps of Apple's Dock again", which starts over.
 extension DockItems {

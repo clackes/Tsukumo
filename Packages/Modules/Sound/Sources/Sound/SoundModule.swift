@@ -127,7 +127,7 @@ public final class SoundModule: TsukumoModule {
     context.resources.addTask(task)
   }
 
-  /// On the headphones card under the notch (NotchNook's cards).
+  /// On the headphones card under the notch.
   static let undoHeadphones = NotchAlert.Action(
     id: "sound.undoHeadphones", title: String(localized: "Undo"), symbol: "arrow.uturn.backward", isPrimary: true)
 

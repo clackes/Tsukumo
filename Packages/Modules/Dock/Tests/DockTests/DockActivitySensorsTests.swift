@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's GPU and Temperature icons for Activity Monitor.
+/// GPU and Temperature icons for Activity Monitor.
 @Suite("Activity Monitor's GPU and temperature icons")
 @MainActor
 struct DockActivitySensorsTests {

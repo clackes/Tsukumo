@@ -64,7 +64,7 @@ struct PictureFrames {
   }
 }
 
-/// NotchNook's GIF beside the notch while music plays. Core Animation plays the frames
+/// GIF beside the notch while music plays. Core Animation plays the frames
 /// (a discrete keyframe animation of the layer's contents), so the app does nothing per
 /// frame; it stands on the first frame while the music is paused or with Reduce Motion.
 /// Without a picture it shows the waveform.

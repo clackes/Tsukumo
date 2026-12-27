@@ -107,7 +107,7 @@ public final class ToolsModule: TsukumoModule {
         dockClicks: dockClicks))
   }
 
-  /// DockFix's Shortcuts widget, for the islands, the strip and Tsukumo's Dock.
+  /// Shortcuts widget, for the islands, the strip and Tsukumo's Dock.
   private func registerShortcutsWidget(keepAwake: KeepAwake) {
     let model = ShortcutsModel(keepAwake: keepAwake)
     context.resources.add(.observer) { model.stop() }

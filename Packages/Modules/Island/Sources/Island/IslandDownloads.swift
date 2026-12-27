@@ -16,7 +16,7 @@ struct DownloadSummary: Equatable, Sendable {
   var secondsLeft: Int?
 }
 
-/// NotchNook's downloads live activity: the browsers' downloads into the Downloads
+/// Downloads live activity: the browsers' downloads into the Downloads
 /// folder, as macOS publishes them for Finder's progress bars (`Progress`'s file
 /// subscription). Nothing in the folder is read and nothing asks for access: the
 /// system tells the watcher about each download, its progress and its end. While one
@@ -183,7 +183,7 @@ extension IslandModule {
     model?.download = nil
   }
 
-  /// NotchNook's card when a download ends, for 4 s: its name and "Show in Finder"
+  /// Card when a download ends, for 4 s: its name and "Show in Finder"
   /// (without a file to show, "Done" beside the notch for 3 s).
   func downloadFinished(name: String, url: URL?) {
     let alert = Self.downloadedAlert(name, canReveal: url != nil)

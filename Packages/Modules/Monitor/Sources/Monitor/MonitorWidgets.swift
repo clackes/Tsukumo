@@ -69,12 +69,12 @@ enum MonitorViewer {
 
 enum MonitorWidgetKind {
   case cpu, memory, disk, battery, network
-  /// The processor's hottest sensor, as DockFix's Activity tile can show.
+  /// The processor's hottest sensor.
   case temperature
-  /// Disk reads and writes per second, DockFix's disk activity.
+  /// Disk reads and writes per second.
   case diskActivity
 
-  /// A click shows Activity: the busiest apps explain these, as in DockFix's widget.
+  /// A click shows Activity: the busiest apps explain these.
   var opensActivity: Bool {
     switch self {
     case .cpu, .memory, .network: true

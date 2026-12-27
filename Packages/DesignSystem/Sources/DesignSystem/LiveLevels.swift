@@ -5,24 +5,23 @@ import AppKit
 import SwiftUI
 
 extension EnvironmentValues {
-  /// Now Playing in a dock row shows sound levels in place of the progress, as the
-  /// maintainer's DockFix ("levels" on, "progress" off).
+  /// Now Playing in a dock row shows sound levels in place of the progress.
   @Entry public var nowPlayingShowsLevels = false
   /// Now Playing on the widgets' own background in place of its cover's colours, as
-  /// DockFix's "Glass" style (its "Album Colors" is the default).
+  /// "Glass" style (its "Album Colors" is the default).
   @Entry public var nowPlayingGlass = false
-  /// The app Now Playing opens while nothing plays (DockFix's "preferred music app").
+  /// The app Now Playing opens while nothing plays ("preferred music app").
   @Entry public var preferredMusicApp = MusicApp.automatic
-  /// DockFix's "scroll": a title or an artist too long for the Dock's tile slides to
+  /// "scroll": a title or an artist too long for the Dock's tile slides to
   /// show its end (`MarqueeText`) instead of ending in "…".
   @Entry public var nowPlayingScrollsTitles = false
-  /// DockFix's "progress": the progress line under the titles; off, nothing there
+  /// "progress": the progress line under the titles; off, nothing there
   /// (unless the sound levels are chosen).
   @Entry public var nowPlayingShowsProgress = true
 }
 
-/// Four bars that rise and fall while a track plays, as DockFix's Now Playing
-/// "levels"; low and still while it is paused, or with Reduce Motion. They follow no
+/// Four bars that rise and fall while a track plays; low and still while it is paused, or
+/// with Reduce Motion. They follow no
 /// real sound (that would need the audio itself): each bar is one repeating
 /// `CABasicAnimation`, computed by the render server like `LiveProgressBar`, so the
 /// app does no work per frame.

@@ -4,7 +4,7 @@
 import SwiftUI
 
 /// One line of text that, when it does not fit, waits, slides to show its end, waits
-/// and comes back, a few times (NotchNook's long text in its live activities). Still
+/// and comes back, a few times. Still
 /// when it fits and with Reduce Motion, where it ends in "…" as before. It asks for no
 /// more width than the text needs, so a spacer beside it still gets the rest.
 public struct MarqueeText: View {

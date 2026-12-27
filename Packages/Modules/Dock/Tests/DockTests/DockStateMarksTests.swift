@@ -7,7 +7,7 @@ import Testing
 
 @testable import Dock
 
-/// DockFix's own indicators for the front, hidden and minimised apps.
+/// Marks of their own for the front, hidden and minimised apps.
 @Suite("Marks for the front, hidden and minimized apps")
 struct DockStateMarksTests {
   @Test("left empty, they are as before: larger and opaque, a ring, fainter")
@@ -46,19 +46,5 @@ struct DockStateMarksTests {
     #expect(try JSONDecoder().decode(DockLook.self, from: data) == look)
     let old = try JSONDecoder().decode(DockLook.self, from: Data("{}".utf8))
     #expect(old.hiddenMark == .hiddenDefault && old.frontMark == DockStateMark())
-  }
-
-  @Test("DockFix's three indicators come along")
-  func imported() throws {
-    let file = #"""
-      {"items": [], "theme": {
-        "frontmostIndicator": {"color": "", "opacity": 1, "scale": 1.5, "style": "dot"},
-        "hiddenIndicator": {"color": "", "opacity": 0.55, "scale": 1, "style": "ring"},
-        "minimizedIndicator": {"color": "#00FF00", "opacity": 0.25, "scale": 1, "style": "bar"}}}
-      """#
-    let look = try #require(DockFixImport.read(Data(file.utf8), over: DockSettings())).settings.look
-    #expect(look.frontMark == DockStateMark(style: .dot, opacity: 1, scale: 1.5))
-    #expect(look.hiddenMark == DockStateMark(style: .ring, opacity: 0.55, scale: 1))
-    #expect(look.minimizedMark == DockStateMark(style: .bar, color: "#00FF00", opacity: 0.25, scale: 1))
   }
 }
